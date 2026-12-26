@@ -238,11 +238,28 @@ def twin(l, title, chest):
     return title if kinds(title) == want else next((e['title'] for e in l if kinds(e['title']) == want and bare(e['title']) == bare(title)), title)
 
 
+def closed(p):
+    """The skin with its small round holes on the chest filled: some bodies have a separate patch there, and the skin of an outfit would gather in spikes around the hole."""
+    f = geo.Fabric(p['P'], p['T']); e = np.concatenate([p['T'][:, [0, 1]], p['T'][:, [1, 2]], p['T'][:, [2, 0]]]); g = np.sort(f.w[e], 1); _, back, n = np.unique(g, axis=0, return_inverse=True, return_counts=True); e = e[n[back.ravel()] == 1]
+    if not len(e): return p
+    l = np.arange(f.n)       # edges that follow each other form one outline
+    while True:
+        m = l.copy(); a, b = f.w[e].T; np.minimum.at(m, a, l[b]); np.minimum.at(m, b, l[a]); m = m[m]
+        if (m == l).all(): break
+        l = m
+    P, T, W, UV = [p['P']], [p['T']], [p['W']], [p['UV']]; n = len(p['P'])
+    for k in np.unique(l[f.w[e[:, 0]]]):
+        o = e[l[f.w[e[:, 0]]] == k]; i = np.unique(o); Q = p['P'][i]; u = p['UV'][i]; c = Q.mean(0)
+        if not 8 <= len(o) <= 200 or np.linalg.norm(Q - c, axis=1).max() > .035 or c[1] < 1.1 or c[2] < .03 or np.ptp(u, axis=0).max() > .12: continue
+        P.append(c[None]); T.append(np.stack([o[:, 1], o[:, 0], np.full(len(o), n)], 1)); W.append(p['W'][i].mean(0)[None]); UV.append(u.mean(0)[None]); n += 1
+    return p if len(P) == 1 else p | dict(P=np.concatenate(P), T=np.concatenate(T), W=np.concatenate(W), UV=np.concatenate(UV))
+
+
 class Catalogue:
     """Bodies read on this computer. An entry is a dictionary: file, place, family, title..."""
     def __init__(self): self.f = [e | dict(naked=e['naked'] and not re.search(r'\bsfw\b', e['title'], re.I)) for e in catalogue_index()]; self.c = {}
     def read_data(self, e):
-        if e['file'] not in self.c: self.c[e['file']] = _load(DATA / 'bodies' / (e['file'] + '.npz'))
+        if e['file'] not in self.c: p = _load(DATA / 'bodies' / (e['file'] + '.npz')); self.c[e['file']] = closed(p) if e['place'] == 'top' else p
         return self.c[e['file']]
     def raw_model(self, e): return (DATA / 'bodies' / (e['file'] + '.mdl')).read_bytes()
     def title(self, e): return f"{e['family']} · {e['title']}" if e['title'] and e['title'] != e['family'] else e['family']
@@ -324,11 +341,12 @@ def shift(a, b, UV, P):
     e = np.maximum(k, l); ok = (e < .004) & (np.linalg.norm(d, axis=1) < .09)
     good = np.flatnonzero(ok & (e < 1e-4)); off = np.flatnonzero(ok & (e >= 1e-4))       # just outside the drawing, at a seam or at the edge of the neck: the closest triangle may belong to another place, so such a point moves like its neighbour
     if len(good) and len(off):
-        for q in np.array_split(off, len(off) // 400 + 1): D = geo.d2(P[q], P[good]); n = D.argmin(1); near = D[np.arange(len(q)), n] < .03 ** 2; d[q[near]] = d[good[n[near]]]
+        for q in np.array_split(off, len(off) // 400 + 1): D = geo.d2(P[q], P[good]); m = D.min(1); w = (D <= 1.5 * m[:, None] + 1e-10).astype(float); near = m < .03 ** 2; d[q[near]] = (w[near] @ d[good]) / w[near].sum(1, keepdims=True)       # on the middle line, both sides count
     far = np.flatnonzero(ok & (np.linalg.norm(d, axis=1) > .006)); every = np.flatnonzero(ok)       # a drawing with a stray triangle: one point that leaves its surroundings
     if len(every) > 12:
         for q in np.array_split(far, len(far) // 400 + 1):
             if len(q): n = np.argpartition(geo.d2(P[q], P[every]), 9, axis=1)[:, :9]; m = np.median(d[every[n]], axis=1); bad = np.linalg.norm(d[q] - m, axis=1) > .004 + .4 * np.linalg.norm(m, axis=1); d[q[bad]] = m[bad]
+    m = ok & (np.abs(P[:, 0]) < 2e-4) & (np.abs(P[:, 0] + d[:, 0]) < .003); d[m, 0] = -P[m, 0]       # the middle line stays in the middle: a little to one side, it opens a jagged line
     return np.where(ok[:, None], d, 0), ok
 
 

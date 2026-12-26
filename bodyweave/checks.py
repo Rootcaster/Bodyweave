@@ -6,6 +6,7 @@ from .language import txt
 SENTENCES = dict(skin='Skin is poking through', check='To check: the skin may hide the fabric here', trim='A belt or a braid sinks into the fabric', fold='The fabric has a bump or a flipped fold', crumpled='The fabric is crumpled', layer='One garment clips through another', ground='The hem goes below the feet')
 
 FABRIC = 1.       # m²: beyond that, a garment is made of many layers (fur), and even a large hole would be a small share of it
+EMBLEM = 400      # points: below that, a part is a detail
 
 
 
@@ -91,7 +92,7 @@ def _part(T, shape_name, p, x, shown=None, measures=None):
         if share(doubt) > .6: w = np.zeros(len(x)); w[faces[doubt].ravel()] = 1; r.append(Problem('check', p.id, share(doubt), w, x, False))
     w = np.zeros(len(x)); w[faces[flipped].ravel()] = 1; v = 100 * float(u[flipped].sum()); score += 2 * v + max(bo - 8, 0)
     if v > .8 and flipped.sum() > 12 or (bo > 11 and v > .15 and flipped.sum() > 12): r.append(Problem('fold', p.id, max(v, bo / 4), w, x))
-    v = 100 * float(crumpled.mean()); score += .5 * v
+    v = 100 * float(crumpled.mean()); score += .5 * v * min(1., p.fabric.n / EMBLEM)       # one bent corner of a tiny emblem weighs little
     if v > 1.5 and crumpled.sum() > 25: r.append(Problem('crumpled', p.id, v, crumpled[p.fabric.w].astype(float), x, False))
     v = 100 * footer.mean(); score += v * (p.place != 'sho')
     if p.place != 'sho' and footer.sum() > 6: r.append(Problem('ground', p.id, max(v, 1), footer.astype(float), x))

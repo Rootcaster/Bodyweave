@@ -9,6 +9,9 @@ KEYWORDS = [('panty|pantie|thong|brief|undies|underwear', 'Panties'), ('noxskirt
 DEFAULT_NAMES = dict(top='Top', dwn='Lower body', glv='Gloves', sho='Shoes', ear='Earrings', nek='Necklace', wrs='Bracelets', ril='Left ring', rir='Right ring')
 
 
+PRESSED = .0006       # metres between two layers pressed together
+
+
 class Part:
     def __init__(self, id, place, mat, mesh_list):
         self.id, self.place, self.mat, self.ms = id, place, mat, mesh_list; n = 0; T = []; self.starts = []
@@ -174,6 +177,10 @@ class Outfit:
         k, _ = self.Ssrc.g.closest(self.Y[i]); b = np.where((k >= 0)[:, None], self.Ssrc.N[np.maximum(k, 0)], N[i]); direction = np.sign(e[i]); ext = direction * (S.N[j] * b).sum(1) > 0
         self.co = dict(i=i, I=S.I[j], B=S.B[j], direction=direction, ext=ext, e=np.abs(e[i]), pj=self.pid[S.I[j][:, 0]])
 
+        # layers pressed together, too close to be ordered one point at a time: the one with the finer mesh follows the other
+        F = self.Y[self.T]; g = self.lab[self.T[:, 0]]; size = np.bincount(g, np.linalg.norm(F - np.roll(F, 1, 1), axis=2).mean(1)) / np.maximum(np.bincount(g), 1); follows = lambda a, b: (size[a] < size[b]) | (size[a] == size[b]) & (a > b)
+        i, j, B, e = geo.on_faces(self.Y, self.Y, self.T, lambda a, t: follows(self.lab[a], g[t]), PRESSED); self.pressed = dict(i=i, I=self.T[j], B=B, e=e)
+
         # seams: edges of two parts lying at the same place in the original (top and bottom of one dress)
         w = geo.weld_vertices(self.Y, 4e-4); g = w.max() + 1; lo = np.full(g, 9999); hi = np.full(g, -1); np.minimum.at(lo, w, self.pid); np.maximum.at(hi, w, self.pid); self.seams = np.flatnonzero((lo < hi)[w]); self.racg = np.unique(w[self.seams], return_inverse=True)[1].ravel()
 
@@ -184,6 +191,20 @@ class Outfit:
         for p in self.part_list:
             q = self.tr[p.id]
             if movable[q.start] and t[q].any(): f = p.fabric; k = np.minimum(1, 2 * f.average(t[q])); v = f.average(V[q]); v = f.smooth_out(np.where(k[:, None] > .9, v, 0), 12, k); X[q] += as_one_block(p, v)[f.w]
+        return X
+
+    def press(self, X, movable):
+        """Put the layers pressed together back at the distance they had, with a smooth transition around them: smoothed one by one, they would come through each other."""
+        co = self.pressed
+        for _ in range(8):       # a layer may follow one that has just moved
+            k = movable[co['i']]; i = co['i'][k]
+            if len(i) < 20: return X
+            F = X[co['I'][k]]; n = geo.unit(np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0])); V = np.zeros_like(X); V[i] = np.einsum('nk,nkc->nc', co['B'][k], F) + co['e'][k][:, None] * n - X[i]; t = np.zeros(len(X)); t[i] = np.linalg.norm(V[i], axis=1) < .006       # further away, the two layers no longer belong together
+            if not (t[i] * np.linalg.norm(V[i], axis=1) > 3e-5).any(): break
+            for p in self.part_list:
+                q = self.tr[p.id]
+                if not movable[q.start] or not t[q].any(): continue
+                f = p.fabric; h = f.average(t[q]); v = f.average(V[q] * t[q][:, None]) / np.maximum(h, 1e-9)[:, None]; m = (h > 0).astype(float); r = f.smooth_out(m, 6); v = np.where(m[:, None] > 0, v, f.smooth_out(v * m[:, None], 6) / np.maximum(r, 1e-6)[:, None] * np.minimum(1, 2 * r)[:, None]); X[q] += as_one_block(p, v)[f.w]
         return X
 
     def target(self, shape_name):
@@ -251,6 +272,7 @@ class Outfit:
                     if best < area[0]: Z = candidates[max(i for i in range(1, len(area)) if area[i] <= best + min(.05 * (area[0] - best), 1e-4))]
             X[q] = Z
         X = self.settle_small_items(X, movable, scale); X = trims.lay(self, shape_name, X, parts=[i for i, p in enumerate(self.part_list) if movable[self.tr[p.id]].any()])
+        X = self.press(X, movable)
         return {p.id: X[self.tr[p.id]].copy() for p in self.part_list}
 
     def _bridge(self, X, movable):

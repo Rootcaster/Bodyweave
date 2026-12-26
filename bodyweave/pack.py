@@ -51,6 +51,7 @@ class Pack:
         z = ZipFile(f)
         if 'meta.json' not in {norm(n) for n in z.namelist()}:
             pm = [n for n in z.namelist() if n.lower().endswith('.pmp')]
+            if not pm and any(n.lower().endswith(('.ttmp2', '.ttmp', '.mpl')) for n in z.namelist()): raise ValueError(txt('This mod is in the old TexTools format (.ttmp2). Import it into Penumbra, export it from there as a .pmp, then open that file.'))
             if not pm: raise ValueError(txt('This file is not a Penumbra pack (.pmp).'))
             if member is not None and member not in pm: raise ValueError(txt('This file no longer contains “{name}”.', name=member))
             self.inside = pm; preference = ('rue', 'yab', 'tre', 'bibo'); n = min(pm, key=lambda n: next((i for i, m in enumerate(preference) if m in Path(n).name.lower() and 'lava' not in n.lower()), 9)) if member is None else member; self.internal = n

@@ -137,6 +137,19 @@ class Surface:
         return e, d, i
 
 
+def on_faces(Q, P, T, allow, height, cell=.006):
+    """Points lying on a triangle, closer than height: (point, triangle, weights of its corners, signed height), the closest triangle for each point. Exact, whatever the size of the triangles. allow(i, t) -> mask of permitted pairs."""
+    F = P[T]; n = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]); size = np.linalg.norm(n, axis=1); good = size > 1e-12; n = n / np.maximum(size, 1e-12)[:, None]; o = np.minimum(Q.min(0), P.min(0)) - 2 * cell
+    lo, hi = ((F.min(1) - height - o) / cell).astype(np.int64), ((F.max(1) + height - o) / cell).astype(np.int64); span = hi - lo + 1; many = span.prod(1) * good; t = np.repeat(np.arange(len(T)), many); k = np.arange(many.sum()) - np.repeat(np.cumsum(many) - many, many)       # cells crossed by each triangle
+    s = span[t]; c = lo[t] + np.stack([k // (s[:, 1] * s[:, 2]), k // s[:, 2] % s[:, 1], k % s[:, 2]], 1); m = np.abs((((c + .5) * cell + o - F[t, 0]) * n[t]).sum(1)) < .87 * cell + height; c, t = c[m], t[m]
+    q = ((Q - o) / cell).astype(np.int64); dim = np.maximum(c.max(0, initial=0), q.max(0)) + 1; key = lambda x: (x[:, 0] * dim[1] + x[:, 1]) * dim[2] + x[:, 2]; kt = key(c); r = np.argsort(kt, kind='stable'); kt, t = kt[r], t[r]; kq = key(q); a = np.searchsorted(kt, kq, 'left'); many = np.searchsorted(kt, kq, 'right') - a
+    out = []
+    for part in np.array_split(np.arange(len(Q)), max(1, int(many.sum() // 2000000) + 1)):
+        w = many[part]; i = np.repeat(part, w); j = t[np.repeat(a[part] - np.cumsum(w) + w, w) + np.arange(w.sum())]; v = Q[i] - F[j, 0]; e = (v * n[j]).sum(1); m = (np.abs(e) <= height) & allow(i, j); i, j, v, e = i[m], j[m], v[m], e[m]
+        A, B = F[j, 1] - F[j, 0], F[j, 2] - F[j, 0]; N = np.cross(A, B); d = np.maximum((N * N).sum(1), 1e-24); y = (np.cross(v, B) * N).sum(1) / d; z = (np.cross(A, v) * N).sum(1) / d; W = np.stack([1 - y - z, y, z], 1); m = (W > -1e-3).all(1); out.append((i[m], j[m], W[m], e[m]))
+    i, j, W, e = (np.concatenate(x) for x in zip(*out)); r = np.lexsort((np.abs(e), i)); r = r[np.unique(i[r], return_index=True)[1]]; return i[r], j[r], W[r], e[r]
+
+
 def scatter(Q, step):
     """Points spread over triangles (n, 3, 3), no further apart than step."""
     size = np.ceil(np.linalg.norm(Q - np.roll(Q, 1, 1), axis=2).max(1) / step).astype(int).clip(1, 60); r = []

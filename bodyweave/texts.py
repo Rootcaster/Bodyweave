@@ -47,6 +47,7 @@ TEXTS = {
     'Do not convert': ('Ne pas convertir', 'Nicht umwandeln'),
     'Keep at least one part of the outfit.': ('Garde au moins une pièce de la tenue.', 'Behalte mindestens ein Teil des Outfits.'),
     'Convert': ('Convertir', 'Umwandeln'),
+    'This mod is in the old TexTools format (.ttmp2). Import it into Penumbra, export it from there as a .pmp, then open that file.': ('Ce mod est à l’ancien format TexTools (.ttmp2). Importe-le dans Penumbra, exporte-le depuis Penumbra en .pmp, puis ouvre ce fichier.', 'Dieser Mod liegt im alten TexTools-Format (.ttmp2) vor. Importiere ihn in Penumbra, exportiere ihn dort als .pmp und öffne dann diese Datei.'),
     'This file is not a Penumbra pack (.pmp).': ('Ce fichier n’est pas un pack Penumbra (.pmp).', 'Diese Datei ist kein Penumbra-Paket (.pmp).'),
     'This pack contains no clothing for the female races other than Lalafell. Bodyweave only converts that kind of clothing.': ('Ce pack ne contient aucun vêtement pour les races féminines autres que Lalafell. Bodyweave ne convertit que ces vêtements-là.', 'Dieses Paket enthält keine Kleidung für die weiblichen Völker außer Lalafell. Bodyweave wandelt nur solche Kleidung um.'),
     'This pack lacks some of its textures: I take them from “{name}”, in the same file.': ('Ce pack n’a pas toutes ses textures : je les prends dans « {name} », dans le même fichier.', 'Diesem Paket fehlen Texturen: Ich nehme sie aus „{name}“ in derselben Datei.'),

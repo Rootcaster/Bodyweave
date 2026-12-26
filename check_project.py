@@ -263,6 +263,29 @@ class Checks(unittest.TestCase):
         for name, family in (('LavaBod+ v2.2.5', 'LavaBod+'), ('Rue+', 'Rue+'), ('Yet Another Body+', 'YAB+'), ('Bibo+', 'Bibo+'), ('Uranus Redux', 'Uranus Redux'), ('[Dark & Moon] - Pythia 3.0', 'Pythia 3')): self.assertEqual(family_of(name), family, name)
         t = {r[1]: r[2] for r in table(['Rue+', 'Mine'])}; self.assertGreater(len(t), 50); self.assertEqual([t[n] for n in ('Rue+', 'Mine', 'LavaBod+', 'UBimbo')], ['ready', 'ready', 'available', 'missing'])
 
+    def test_layers_pressed_together(self):
+        """A fine sheet 0.3 mm in front of a coarse one is found, and goes back in front after the coarse one has moved."""
+        from bodyweave import geo
+        from bodyweave.outfit import PRESSED, Outfit
+        def sheet(n, z): u = np.linspace(0, .1, n); P = np.array([(x, y, z) for x in u for y in u]); i = np.arange(n * n).reshape(n, n); a, b, c, d = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel(); return P, np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+        (A, Ta), (B, Tb) = sheet(4, 0.), sheet(21, .0003); P = np.concatenate([A, B]); n = len(A); i, t, w, e = geo.on_faces(P, P, np.concatenate([Ta, Tb + n]), lambda q, f: (q >= n) & (f < len(Ta)), PRESSED)
+        self.assertEqual(len(i), len(B)); self.assertTrue(np.allclose(e, .0003) and np.allclose(np.einsum('nk,nkc->nc', w, P[Ta[t]])[:, :2], P[i][:, :2]))
+        parts = [SimpleNamespace(id=k, fabric=geo.Fabric(p, f), P=p, Y=p, T=f, N=np.tile([0., 0, 1], (len(p), 1)), rigid=np.zeros(1, bool)) for k, p, f in (('top:0', A, Ta), ('top:1', B, Tb))]
+        T = SimpleNamespace(pressed=dict(i=i, I=Ta[t], B=w, e=e), part_list=parts, tr={'top:0': slice(0, n), 'top:1': slice(n, len(P))}); X = P.copy(); X[:n, 2] += .001 * (1 + X[:n, 0] / .1); self.assertTrue((X[n:, 2] < .001).all())
+        with patch('bodyweave.outfit.as_one_block', lambda p, v: v): Y = Outfit.press(T, X, np.ones(len(X), bool))
+        front = Y[i, 2] - np.einsum('nk,nk->n', w, Y[Ta[t], 2]); self.assertTrue(np.allclose(front, .0003, atol=5e-5)); self.assertTrue(np.allclose(Y[:n], P[:n] + [0, 0, 1] * (.001 * (1 + P[:n, :1] / .1))))
+
+    def test_hole_on_the_chest(self):
+        """A small round hole on the chest is filled; the neck, and a hole elsewhere, are left alone."""
+        from bodyweave.bodies import closed
+        t = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+        def ring(y): r = np.stack([np.cos(t), np.sin(t)], 1); P = np.concatenate([np.c_[r * a + [0, y], np.full(16, .1)] for a in (.01, .06)]); i = np.arange(16); j = (i + 1) % 16; return dict(P=P, T=np.concatenate([np.stack([i, i + 16, j + 16], 1), np.stack([i, j + 16, j], 1)]), W=np.ones((32, 1)), UV=P[:, :2], bone_names=['a'])
+        p = ring(1.25); q = closed(p); self.assertEqual((len(q['P']), len(q['T'])), (33, len(p['T']) + 16)); F = q['P'][q['T']]; n = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0])[:, 2]; self.assertTrue((n > 0).all()); low = ring(.5); self.assertIs(closed(low), low)
+
+    def test_old_format(self):
+        with ZipFile(self.d / 'old.zip', 'w') as z: z.writestr('a.ttmp2', b'x')
+        with self.assertRaisesRegex(ValueError, 'ttmp2'): Pack(self.d / 'old.zip')
+
     def test_list_of_outfits(self):
         source = write_pack(self.d / 'mod.pmp', 'M'); made = [self.d / 'v1.pmp', self.d / 'v2.pmp']; [ZipFile(m, 'w').writestr('bodyweave/top.mdl', b'x') for m in made]
         f = self.d / 'M.json'; f.write_text(json.dumps(dict(source=str(source), exports=[str(source), *map(str, made), str(self.d / 'moved.pmp')]))); self.assertEqual(created_packs(json.loads(f.read_text())), made)       # never the original mod, nor a missing file

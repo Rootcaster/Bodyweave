@@ -76,6 +76,7 @@ class Checks(unittest.TestCase):
             with patch('bodyweave.project.Project', Fake): self.assertEqual(best_top(p, dict(top=now), ['Middy'])[0].i, best)
         Fake.scores = {0: None, 1: None}
         with patch('bodyweave.project.Project', Fake): self.assertRaises(ValueError, best_top, p, dict(top=0), ['Middy'])
+        p.z.close()       # Windows does not delete a file that is still open
 
     def test_jacket_worn_as_a_jewel(self):
         J = 'chara/accessory/a0103/model/c0201a0103_wrs.mdl'; f = self.d / 'f.pmp'

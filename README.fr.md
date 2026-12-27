@@ -59,7 +59,7 @@ Si tu vois un défaut en jeu, ouvre **Mes projets** et clique sur **J’ai vu un
 
 Les races pour lesquelles l’auteur utilise le même modèle reçoivent le modèle converti. Celles qui ont leur propre modèle reviennent au modèle commun converti.
 
-Tout se passe sur ton ordinateur. Bodyweave n’envoie rien sur Internet ; les liens ouvrent seulement ton navigateur.
+Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois par jour, Bodyweave demande à GitHub s’il existe une nouvelle version : tu peux le désactiver dans les réglages. Le Flatpak n’a pas accès à internet, il ne le demande donc jamais.
 
 ## Limites
 

@@ -59,7 +59,7 @@ Wenn du im Spiel einen Fehler siehst, öffne **Meine Projekte** und klicke auf *
 
 Völker, für die der Autor dasselbe Modell verwendet, erhalten das umgewandelte. Völker mit eigenem Modell kehren zum gemeinsamen, umgewandelten Modell zurück.
 
-Alles läuft auf deinem Computer. Bodyweave sendet nichts ins Internet; die Links öffnen nur deinen Browser.
+Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am Tag fragt Bodyweave bei GitHub nach, ob es eine neue Version gibt: Das lässt sich in den Einstellungen abschalten. Das Flatpak hat keinen Internetzugang und fragt deshalb nie nach.
 
 ## Grenzen
 

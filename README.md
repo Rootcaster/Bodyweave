@@ -59,7 +59,7 @@ If you see a problem in game, open **My projects** and click **I saw a problem i
 
 Races for which the author uses the same model receive the converted one. Races with a model of their own go back to the common, converted model.
 
-Everything runs on your computer. Bodyweave sends nothing over the internet; the links only open your browser.
+Everything runs on your computer. None of your files leave it. Once a day, Bodyweave asks GitHub whether there is a new version: you can turn this off in the settings. The Flatpak has no internet access, so it never asks.
 
 ## Limits
 

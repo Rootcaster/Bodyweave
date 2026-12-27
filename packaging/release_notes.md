@@ -1,26 +1,31 @@
-**Second alpha**, after converting 13 outfits to 12 different bodies. Conversions have been checked with measurements and automatic tests, but not yet in game. If an outfit converts badly, [send me the link to the mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
+# Patch notes 0.1.0-alpha.3
 
-- Layered fabrics stay in the right order: the one behind comes through the one in front far less often.
-- No more spikes on the chest with bodies that have an opening there (Muse+ Barbie).
-- No more jagged line on the skin in the middle of the chest.
-- Overall score: a tiny emblem no longer makes a good conversion look bad.
-- Old TexTools mods (`.ttmp2`): the message now says what to do.
+**Third alpha.** Not yet checked in game. If an outfit converts badly, [send me the link to the mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
 
-**Deuxième alpha**, après 13 tenues converties vers 12 corps différents. Les conversions ont été vérifiées par des mesures et des contrôles automatiques, mais pas encore en jeu. Si une tenue se convertit mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
+- High heels: boots are no longer destroyed when the mod draws both feet with the same texture. Nails and toes stay in place, and the skin no longer has spikes between the toes.
+- Some outfits stopped with “An unexpected problem occurred”: they now convert.
+- Much less memory: an outfit that needed more than 4 GB now needs about 1.4 GB.
+- Faster search for trims on outfits made of many pieces.
 
-- Les tissus superposés gardent leur ordre : celui de derrière traverse beaucoup moins souvent celui de devant.
-- Plus de pointes sur la poitrine avec les corps qui ont une ouverture à cet endroit (Muse+ Barbie).
-- Plus de ligne irrégulière sur la peau au milieu de la poitrine.
-- Note générale : un minuscule emblème ne fait plus passer une bonne conversion pour une mauvaise.
-- Anciens mods TexTools (`.ttmp2`) : le message explique maintenant quoi faire.
+## Français
 
-**Zweite Alpha**, nach 13 Outfits für 12 verschiedene Körper. Die Umwandlungen wurden durch Messungen und automatische Tests geprüft, aber noch nicht im Spiel. Wenn sich ein Outfit schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
+**Troisième alpha.** Pas encore vérifiée en jeu. Si une tenue se convertit mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
 
-- Übereinanderliegende Stoffe behalten ihre Reihenfolge: Der hintere dringt viel seltener durch den vorderen.
-- Keine Spitzen mehr auf der Brust bei Körpern, die dort eine Öffnung haben (Muse+ Barbie).
-- Keine gezackte Linie mehr auf der Haut in der Mitte der Brust.
-- Gesamtnote: Ein winziges Emblem lässt eine gute Umwandlung nicht mehr schlecht aussehen.
-- Alte TexTools-Mods (`.ttmp2`): Die Meldung erklärt jetzt, was zu tun ist.
+- Talons hauts : les bottes ne sont plus détruites quand le mod dessine les deux pieds avec la même texture. Les ongles et les orteils restent en place, et la peau n’a plus de pointes entre les orteils.
+- Certaines tenues s’arrêtaient sur « Un problème inattendu est survenu » : elles se convertissent maintenant.
+- Beaucoup moins de mémoire : une tenue qui demandait plus de 4 Go en demande maintenant environ 1,4.
+- Recherche des galons plus rapide sur les tenues faites de nombreuses pièces.
+
+## Deutsch
+
+**Dritte Alpha.** Noch nicht im Spiel geprüft. Wenn sich ein Outfit schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
+
+- High Heels: Stiefel werden nicht mehr zerstört, wenn der Mod beide Füße mit derselben Textur zeichnet. Nägel und Zehen bleiben an ihrem Platz, und die Haut hat keine Spitzen mehr zwischen den Zehen.
+- Manche Outfits brachen mit einem unerwarteten Fehler ab: Sie lassen sich jetzt umwandeln.
+- Deutlich weniger Speicher: Ein Outfit, das mehr als 4 GB brauchte, kommt jetzt mit etwa 1,4 GB aus.
+- Schnellere Suche nach Borten bei Outfits aus vielen Teilen.
+
+## Download
 
 - **Windows**: `Bodyweave.exe`
 - **Linux**: `Bodyweave-x86_64.AppImage` / `Bodyweave.flatpak`

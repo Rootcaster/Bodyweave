@@ -7,6 +7,7 @@ from . import bodies, mdl
 from .bodies import JEWELS, PLACES, menu_order
 from .language import txt
 NAMES = dict(top='Top', dwn='Legs', glv='Gloves', sho='Shoes', ear='Earrings', nek='Necklace', wrs='Bracelets', ril='Left ring', rir='Right ring'); SLOTS = dict(top='Body', glv='Hands', dwn='Legs', sho='Feet', ear='Ears', nek='Neck', wrs='Wrists', ril='LFinger', rir='RFinger')
+SIZES = {(True, False): ('Chest size', 'Choose the same chest as your body.'), (False, True): ('Legs size', 'Choose the same legs as your body.'), (True, True): ('Chest and legs size', 'Choose the same chest and legs as your body.')}
 KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0201\1_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', re.I); RACES = re.compile(r'c(0401|0601|0801|1001|1401|1601|1801)(?=[ea]\d{4}_\w{3}\.mdl$)'); FEMALE = {'0401': 'Highlander', '0601': 'Elezen', '0801': 'Miqote', '1001': 'Roegadyn', '1401': 'AuRa', '1601': 'Hrothgar', '1801': 'Viera'}
 MATERIAL = re.compile(rb'(mt_c\d{4}[ea]\d{4}_[\w-]+\.mtrl)\0', re.I); norm = lambda n: n.replace('\\', '/').lower()
 
@@ -209,19 +210,29 @@ class Pack:
         dest.parent.mkdir(parents=True, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=dest.parent, suffix='.partial'); os.close(fd)
         try:
             with ZipFile(tmp, 'w', ZIP_DEFLATED, compresslevel=2) as z:
-                shape_list = []; switched = []
+                single = []; switched = []; chest_of, legs_of = (lambda f: getattr(f, 'chest', f)), (lambda f: getattr(f, 'legs', None))
                 for place, var in models.items():
                     o = self.options[place][choice[place]]; group, off, on = optional.get(place, (None, None, None)); variants = []
+                    names = {}; several = len(var) > 1
                     for shape_name in menu_order(var):
-                        b = var[shape_name]; n = f'bodyweave/{place}_{shape_name}.mdl'; z.writestr(n, b); fi = {k: n.replace('/', '\\') for k in (o['entry_path'], *shared(o))}
-                        if group is not None: v = copy.deepcopy(on); v['Name'] = shape_name if len(var) > 1 else o['title']; v['Files'].update(fi); variants.append(v)
-                        elif len(var) == 1: base['Files'].update(fi)
-                        else:
-                            s = next((x for x in shape_list if x['Name'] == shape_name), None)       # the top and a jacket worn as a jewel follow the same choice
-                            if s is None: s = dict(Name=shape_name, Description='', Files={}, FileSwaps={}, Manipulations=[]); shape_list.append(s)
-                            s['Files'].update(fi)
-                    if variants: switched.append(dict(group, Name=group.get('Name') or txt(NAMES[place]), Description=txt('Choose the same chest as your body.') if len(var) > 1 else '', Options=[off] + variants, DefaultSettings=1))
-                if shape_list: groups.insert(0, dict(Version=0, Name=txt('Chest size'), Description=txt('Choose the same chest as your body.'), Type='Single', Priority=100, DefaultSettings=0, Options=shape_list))
+                        b = var[shape_name]; n = names.get(id(b))
+                        if n is None: n = names[id(b)] = f'bodyweave/{place}_{re.sub(r"""[\\/:*?"<>|]+""", "_", shape_name)}.mdl'; z.writestr(n, b)       # sizes that share a model share the file
+                        fi = {q: n.replace('/', '\\') for q in (o['entry_path'], *shared(o))}
+                        if group is not None: v = copy.deepcopy(on); v['Name'] = str(shape_name) if several else o['title']; v['Files'].update(fi); variants.append(v)
+                        elif not several: base['Files'].update(fi)
+                        else: single.append((chest_of(shape_name), legs_of(shape_name), fi))
+                    if variants: switched.append(dict(group, Name=group.get('Name') or txt(NAMES[place]), Description=txt(SIZES[any(map(chest_of, var)), any(map(legs_of, var))][1]) if several else '', Options=[off] + variants, DefaultSettings=1))
+                def menu(l, chest, legs):
+                    """One choice per size, or per pair of sizes when a garment depends on both: Penumbra cannot pick a model from two menus."""
+                    options = []
+                    for c in dict.fromkeys(x[0] for x in l if x[0]) if chest else (None,):
+                        for g in dict.fromkeys(x[1] for x in l if x[1]) if legs else (None,):
+                            t = dict(Name=' / '.join(x for x in (c, g) if x), Description='', Files={}, FileSwaps={}, Manipulations=[]); options.append(t)
+                            for q, r, *x in l:
+                                if q in (None, c) and r in (None, g): t['Files'].update(x[0])
+                    name, text = SIZES[chest, legs]; return dict(Version=0, Name=txt(name), Description=txt(text), Type='Single', Priority=100, DefaultSettings=0, Options=options)
+                if any(c and g for c, g, *_ in single): groups.insert(0, menu(single, True, True))
+                else: groups[:0] = [menu(l, c, not c) for c, l in ((True, [x for x in single if x[0]]), (False, [x for x in single if not x[0]])) if l]
                 groups[:0] = switched
                 for n in sorted(resources):
                     p, m = self.borrowed.get(n, (self, n))

@@ -38,9 +38,9 @@ Un corps absent de la liste peut aussi fonctionner : installe-le dans Penumbra, 
 1. **Premier lancement.** Vérifie les deux dossiers trouvés par Bodyweave (mods Penumbra et jeu), puis clique sur **Lire les corps**.
 2. **Ouvrir un mod.** Choisis-le dans la bibliothèque, clique sur **Ouvrir un mod** ou dépose un fichier `.pmp` ou `.zip` dans la fenêtre. Clique ensuite sur **Préparer la conversion**.
 3. **Choisir la version de départ**, si le mod en propose plusieurs. La version conseillée est déjà choisie.
-4. **Choisir le nouveau corps** et cocher une ou plusieurs poitrines. Les jambes suivent la variante de la poitrine (LaRue, Yiggle).
+4. **Choisir le nouveau corps** et cocher une ou plusieurs tailles de poitrine et de jambes. Une robe ou un long manteau dépend des deux : Penumbra affiche alors un seul menu avec les combinaisons, et la conversion prend plus de temps. Les jambes suivent la variante de la poitrine (LaRue, Yiggle).
 5. **Convertir.** L’original est à gauche, le résultat à droite.
-6. **Exporter le pack** et l’importer dans Penumbra. Le nouveau corps doit y être activé aussi, avec la même poitrine que la tenue.
+6. **Exporter le pack** et l’importer dans Penumbra. Le nouveau corps doit y être activé aussi, avec la même poitrine et les mêmes jambes que la tenue.
 
 Si tu vois un défaut en jeu, ouvre **Mes projets** et clique sur **J’ai vu un défaut en jeu** : ton travail reprend où tu l’avais laissé.
 
@@ -87,7 +87,7 @@ Sans fenêtre :
 ```bash
 python -m bodyweave --prepare --mods "path/to/penumbra mods" --game "path/to/FINAL FANTASY XIV"
 python -m bodyweave --list-bodies
-python -m bodyweave --convert outfit.pmp --body "LavaBod+" --chest "Teardrop,Omoi" --output "outfit LavaBod.pmp"
+python -m bodyweave --convert outfit.pmp --body "LavaBod+" --chest "Teardrop,Omoi" --legs "Gen A,Small - Gen A" --output "outfit LavaBod.pmp"
 ```
 
 </details>

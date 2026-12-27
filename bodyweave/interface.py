@@ -1021,7 +1021,7 @@ def translate_qt(a):
 
 
 def application(lang=None):
-    QSurfaceFormat.setDefaultFormat(renderer.format_gl()); a = QApplication(sys.argv[:1]); a.setApplicationName('Bodyweave'); a.setApplicationVersion(config.VERSION); a.setDesktopFileName('local-bodyweave'); a.setWindowIcon(QIcon(str(Path(__file__).with_name('bodyweave.svg')))); language.choose(lang or language.system_language()); translate_qt(a); a.setStyle('Fusion'); a.styleHints().setColorScheme(Qt.ColorScheme.Dark); q = QPalette(QColor('#1e1319'))
+    QSurfaceFormat.setDefaultFormat(renderer.format_gl()); a = QApplication(sys.argv[:1]); a.setApplicationName('Bodyweave'); a.setApplicationVersion(config.VERSION); a.setDesktopFileName('local-bodyweave'); a.setWindowIcon(QIcon(str(Path(__file__).with_name('bodyweave.svg')))); language.choose(lang or config.read_data().get('language') or language.system_language()); translate_qt(a); a.setStyle('Fusion'); a.styleHints().setColorScheme(Qt.ColorScheme.Dark); q = QPalette(QColor('#1e1319'))
     for r, c in ((QPalette.Window, '#1e1319'), (QPalette.WindowText, '#efeffa'), (QPalette.Base, '#301f28'), (QPalette.Text, '#efeffa'), (QPalette.Button, '#301f28'), (QPalette.ButtonText, '#efeffa'), (QPalette.ToolTipBase, '#301f28'), (QPalette.ToolTipText, '#efeffa'), (QPalette.Highlight, '#a94f58')): q.setColor(r, QColor(c))
     a.setPalette(q); q.setColor(QPalette.Window, QColor('#d28fa0')); a.setPalette(q, 'QCheckBox')       # Fusion draws the outline of the boxes from this colour: an empty box must be visible
     a.setStyleSheet(STYLE); return a

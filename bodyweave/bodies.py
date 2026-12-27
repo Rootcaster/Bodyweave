@@ -57,6 +57,11 @@ def layout_of(mat):
     m = re.search(r'b0001_(\w+)\.mtrl$', mat.lower()); return m[1] if m else ''
 
 
+def two_halves(p):
+    """Does the texture show each side of the body in its own half, one the mirror image of the other? In the one of the game, both sides share one drawing."""
+    return p.get('layout', '') not in ('', 'a')
+
+
 def skin_meshes(ms):
     """Meshes of the bare skin in a model."""
     ms = [m for m in ms if m.vc and len(m.tris) and BARE.search(m.mat)]
@@ -80,7 +85,7 @@ def merge(parts):
     bone_names = sorted({o for p in parts for o in p['bone_names']}); n = 0; T = []; W = []
     for p in parts:
         T.append(p['T'] + n); n += len(p['P']); w = np.zeros((len(p['P']), len(bone_names))); w[:, [bone_names.index(o) for o in p['bone_names']]] = p['W']; W.append(w)
-    return dict(P=np.concatenate([p['P'] for p in parts]), T=np.concatenate(T), W=np.concatenate(W), bone_names=bone_names, UV=np.concatenate([p['UV'] for p in parts]))
+    return dict(P=np.concatenate([p['P'] for p in parts]), T=np.concatenate(T), W=np.concatenate(W), bone_names=bone_names, UV=np.concatenate([p['UV'] for p in parts]), layout=layouts.pop() if len(layouts := {p.get('layout', '') for p in parts}) == 1 else '')
 
 
 def _save(f, p): np.savez_compressed(f, P=p['P'].astype('f4'), T=p['T'].astype('i4'), W=p['W'].astype('f4'), bone_names=p['bone_names'], UV=p['UV'].astype('f4'), layout=p['layout'])
@@ -288,7 +293,8 @@ class Catalogue:
             if len(own) < 60: return default()
         k = own[np.linspace(0, len(own) - 1, min(len(own), 1200)).astype(int)]; q = skin['P'][k]; w = name_words(hint)
         def score(e):
-            b = self.read_data(e)
+            known = e['file'] in self.c; b = self.read_data(e)
+            if not known: self.c.pop(e['file'], None)       # dozens of bodies are compared: only the chosen one stays in memory
             if same:       # same textures: the very same spot of both skins is compared
                 I, B, ok = Flat.of(b).find(skin['UV'][k], q[:, 0], q); ok = ok < .004; d = np.linalg.norm(np.einsum('nk,nkc->nc', B, b['P'][I]) - q, axis=1)[ok]
                 return (float(np.mean(np.minimum(d, .03))), float((d < 1e-4).mean())) if ok.sum() >= min(30, len(k) / 4) else (.03, 0.)
@@ -309,10 +315,10 @@ class Catalogue:
 # ---------- matching of two bodies
 class Flat:
     """The skin laid flat, as in its texture: finds the triangle that holds a texture coordinate, on the right side of the body."""
-    N = 160
+    N = 160; halves = False
     @staticmethod
     def of(p):
-        if '_flat' not in p: p['_flat'] = Flat(p['P'], p['T'], p['UV'])
+        if '_flat' not in p: p['_flat'] = Flat(p['P'], p['T'], p['UV']); p['_flat'].halves = two_halves(p)
         return p['_flat']
     def __init__(self, P, T, UV):
         self.T = T; self.P = P; w = np.unique((UV % 1).round(4) * [1, 1] + np.stack([10 * np.sign(P[:, 0].round(3)), 0 * P[:, 0]], 1), axis=0, return_inverse=True)[1].ravel(); lo = np.full((w.max() + 1, 3), np.inf); hi = -lo; np.minimum.at(lo, w, P); np.maximum.at(hi, w, P); self.twice = (np.linalg.norm(hi - lo, axis=1) > .0015)[w][T].any(1)       # folds: two places drawn at the same spot
@@ -329,6 +335,9 @@ class Flat:
                 k = (c[q, 0] + i) * (self.N + 1) + c[q, 1] + j; s = np.searchsorted(self.key, k); n = np.searchsorted(self.key, k, 'right') - s; r = np.repeat(q, n); t = self.tri[np.repeat(s - np.cumsum(n) + n, n) + np.arange(n.sum())]; ok = self.side[t] * np.where(np.abs(x[r]) < .002, 0, np.sign(x[r])) >= 0; r, t = r[ok], t[ok]
                 if not len(r): continue
                 p = u[r] - self.a[t]; v = (p[:, 0] * self.f[t, 1] - p[:, 1] * self.f[t, 0]) / self.d[t]; w = (self.e[t, 0] * p[:, 1] - self.e[t, 1] * p[:, 0]) / self.d[t]; b = np.stack([1 - v - w, v, w], 1); b = b.clip(0); b /= b.sum(1, keepdims=True); e = np.linalg.norm(np.einsum('nk,nkc->nc', b, self.U[t]) - u[r], axis=1); o = np.lexsort((e if near is None else np.maximum(e, 1e-6) + 1e-3 * np.linalg.norm(np.einsum('nk,nkc->nc', b, self.P[self.T[t]]) - near[r], axis=1), r)); first = o[np.r_[True, r[o][1:] != r[o][:-1]]]; z = first[e[first] < best[r[first]]]; best[r[z]] = e[z]; I[r[z]] = self.T[t[z]]; B[r[z]] = b[z]; fold[r[z]] = self.twice[t[z]]
+        lost = np.flatnonzero((best > .004) & (np.abs(x) > .002)) if self.halves else ()
+        if len(lost):       # some mods draw both feet with the texture of the same one: look in the mirror image, still on the right side of the body
+            self.halves = False; i, b, e, f = self.find(np.c_[1 - u[lost, 0], u[lost, 1]], x[lost], None if near is None else near[lost], True); self.halves = True; k = e < .004; q = lost[k]; I[q], B[q], best[q], fold[q] = i[k], b[k], e[k], f[k]
         return (I, B, best, fold) if folds else (I, B, best)
 
 
@@ -428,16 +437,33 @@ class Field:
             t = np.maximum(np.trace(C, axis1=1, axis2=2), 1e-9); k = np.clip(np.trace(B, axis1=1, axis2=2) / t, .35, 1.)
             lam = (.06 * t + 1e-7)[:, None, None]; J = np.linalg.solve(np.transpose(C + lam * np.eye(3), (0, 2, 1)), np.transpose(B + lam * k[:, None, None] * np.eye(3), (0, 2, 1))).transpose(0, 2, 1)
             return mx + np.einsum('nij,nj->ni', J, q - my) + self.X.mean(0), J
-        x, J = geo.par(f, len(Q), 1200); return (x, J) if want_jacobian else x
+        x, J = geo.par(f, len(Q), 400); return (x, J) if want_jacobian else x
+
+
+def even_toes(P, T, d):
+    """Displacements d of the skin P, without the spikes between the toes: two bodies do not draw them at exactly the same spot of the texture, and a point of one toe may follow the next one."""
+    f = geo.Fabric(P, T); low = f.average(P)[:, 1] < .16
+    if not low.any(): return d
+    v = f.average(d); changed = np.zeros(f.n, bool)
+    for _ in range(4):
+        bad = (np.linalg.norm(v - f.neighbours(v) / np.maximum(f.deg, 1)[:, None], axis=1) > .001) & low
+        if not bad.any(): break
+        bad = (f.neighbours(bad.astype(float)) + bad > 0) & low; changed |= bad; v = f.smooth_out(v, 12, 1. - bad)
+    return np.where(changed[f.w][:, None], v[f.w], d)
 
 
 # ---------- arched foot (heels): the pose comes from the skin of the mod, matched by its texture coordinates
 def _toe(p): return sum((p['W'][:, k] for k, o in enumerate(p['bone_names']) if o.startswith(('j_asi_e', 'iv_asi'))), np.zeros(len(p['P'])))
 
 
+def _closest(P, Q): d = geo.d2(Q, P); j = d.argmin(1); return j, d[np.arange(len(Q)), j]
+
+
 def foot_pose(model, skin):
     """Rotations of the mod's foot and toes relative to the resting foot, or None if the foot is flat."""
-    i = np.linspace(0, len(skin['P']) - 1, min(len(skin['P']), 2500)).astype(int); q = np.c_[skin['UV'][i] % 1, (skin['P'][i, 0] > 0) * 9.]; c = np.c_[model['UV'] % 1, (model['P'][:, 0] > 0) * 9.]; d = geo.d2(q, c); j = d.argmin(1); ok = d[np.arange(len(i)), j] < 1e-5
+    i = np.linspace(0, len(skin['P']) - 1, min(len(skin['P']), 2500)).astype(int); q = np.c_[skin['UV'][i] % 1, (skin['P'][i, 0] > 0) * 9.]; c = np.c_[model['UV'] % 1, (model['P'][:, 0] > 0) * 9.]; j, d = _closest(c, q); lost = np.flatnonzero(d >= 1e-5) if two_halves(model) else ()
+    if len(lost): q[lost, 0] = 1 - q[lost, 0]; j[lost], d[lost] = _closest(c, q[lost])       # both feet drawn with the texture of the same one
+    ok = d < 1e-5
     A, B = model['P'][j[ok]], skin['P'][i[ok]]
     if ok.sum() < 150 or np.median(np.linalg.norm(A - B, axis=1)) < .006: return None
     b = _toe(model)[j[ok]]; r = {}

@@ -330,7 +330,7 @@ def moved_skin(s, place, shape_name, X, tuck=True):
 
 
 def _stay_covered(s, X, place, i, m, P):
-    """Skin that was hidden behind the fabric in the original stays behind it, even where a larger chest now goes through: nobody sees how far it is pushed back."""
+    """Skin that was hidden behind the fabric in the original stays behind it, even where a larger chest now goes through: nobody sees how far it is pushed back. A toe is thin: further than 4 mm, the fabric behind it is the sole."""
     T = s.T; kept = T.__dict__['moved']; k = 'covered', place, i, tuple(sorted(p.id for p in T.part_list if p.place == place)); f = geo.Fabric(m.P, m.tris)
     def front(Y, P, reach, back):       # signed distance to the fabric met along the normal: > 0 when the fabric is in front
         tris = np.concatenate([p.T + n for p, n in zip(T.part_list, np.cumsum([0] + [len(p.Y) for p in T.part_list])) if p.place == place]); N = geo.unit(f.smooth_out(f.average(geo.normals_of(P, m.tris, f.w)), 6)); Q = f.average(P); A, B, C = Y[tris].transpose(1, 0, 2); step = max(.004, reach / 5); r = np.full(len(Q), np.nan); g = geo.Grid((A + B + C) / 3, .02)
@@ -345,7 +345,7 @@ def _stay_covered(s, X, place, i, m, P):
     if k not in kept: r, _ = front(np.concatenate([p.Y for p in T.part_list]), m.P, .03, .002); c = r > -.0004; kept[k] = c & (f.neighbours((~c).astype(float)) == 0)       # not the rim, which shows
     c = kept[k]
     if not c.any(): return P
-    r, N = front(np.concatenate([X[p.id] for p in T.part_list]), P, .002, .035); out = c & (r < .0008); v = np.where(out, np.clip(.0012 - np.nan_to_num(r), 0, .036), 0.)
+    r, N = front(np.concatenate([X[p.id] for p in T.part_list]), P, .002, .035); out = c & (r < .0008) & ((r > -.004) | (f.average(P)[:, 1] > .16)); v = np.where(out, np.clip(.0012 - np.nan_to_num(r), 0, .036), 0.)
     if not out.any(): return P
     w = np.maximum(v, f.smooth_out(v, 3, np.where(c, 1., 0.))) * c; return P - (w[:, None] * N)[f.w]
 

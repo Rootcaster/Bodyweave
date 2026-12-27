@@ -40,16 +40,19 @@ def find(T):
     """Narrow pieces of an outfit that lie on another fabric."""
     if hasattr(T, 'trims'): return T.trims
     r = []; lab = T.lab[T.T[:, 0]]; F = T.Y[T.T]; area = np.bincount(lab, np.linalg.norm(np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]), axis=1) / 2, T.lab.max() + 1); rigid = np.concatenate([p.rigid for p in T.part_list])
+    order = np.argsort(lab, kind='stable'); start = np.searchsorted(lab[order], np.arange(len(area) + 1)); of = lambda l: order[start[l]:start[l + 1]]; low, high = F.min(1), F.max(1); box = np.full((len(area), 3), np.inf), np.full((len(area), 3), -np.inf); np.minimum.at(box[0], lab, low); np.maximum.at(box[1], lab, high)       # boxes of the pieces: most of them are nowhere near each other
     for l in np.flatnonzero((area > 1e-4) & ~rigid):
-        big = area > 3 * area[l]; f = T.T[lab == l]; c = T.Y[f].reshape(-1, 3); lo, hi = c.min(0) - .02, c.max(0) + .02; m = big[lab]; m[m] = ((F[m].max(1) > lo) & (F[m].min(1) < hi)).all(1)
-        if not m.any() or _width(T.Y, f) > WIDTH: continue
-        g = _grid(F[lab == l]); q = _spread(T.Y, f, g); samples = geo.Grid(np.unique(np.round(q / .004), axis=0) * .004, .03); m[m] = samples.closest(F[m].mean(1))[1] < .024 + .4 * np.linalg.norm(F[m] - np.roll(F[m], 1, 1), axis=2).max(1)       # the fabric around the piece is enough
-        if not m.any(): continue
+        own = of(l); f = T.T[own]; lo, hi = box[0][l] - .02, box[1][l] + .02; big = np.flatnonzero((area > 3 * area[l]) & (box[1] > lo).all(1) & (box[0] < hi).all(1))
+        if not len(big): continue
+        m = np.sort(np.concatenate([of(b) for b in big])); m = m[((high[m] > lo) & (low[m] < hi)).all(1)]
+        if not len(m) or _width(T.Y, f) > WIDTH: continue
+        g = _grid(F[own]); q = _spread(T.Y, f, g); samples = geo.Grid(np.unique(np.round(q / .004), axis=0) * .004, .03); m = m[samples.closest(F[m].mean(1))[1] < .024 + .4 * np.linalg.norm(F[m] - np.roll(F[m], 1, 1), axis=2).max(1)]       # the fabric around the piece is enough
+        if not len(m): continue
         e, d, N = Base(T.Y, T.T[m], T.Ssrc).height(q); front = (d < NEAR) & (e > 1e-4)
         if front.mean() < .6: continue
-        c = F[lab == l]; c = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]); size = np.linalg.norm(c, axis=1); up = (np.repeat(geo.unit(c), len(g), 0) * N).sum(1).reshape(-1, len(g)).mean(1)
+        c = F[own]; c = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]); size = np.linalg.norm(c, axis=1); up = (np.repeat(geo.unit(c), len(g), 0) * N).sum(1).reshape(-1, len(g)).mean(1)
         if size[up < -.3].sum() > INWARD * size.sum(): continue
-        r.append(Trim(T.pid[f[0, 0]], np.unique(f), f, T.T[m], front, e, g)); r[-1].area = area[l]; r[-1].index, r[-1].under = np.flatnonzero(lab == l), np.flatnonzero(m); r[-1].local = np.searchsorted(r[-1].vertices, f); r[-1].fabric = geo.Fabric(T.Y[r[-1].vertices], r[-1].local)
+        r.append(Trim(T.pid[f[0, 0]], np.unique(f), f, T.T[m], front, e, g)); r[-1].area = area[l]; r[-1].index, r[-1].under = own, m; r[-1].local = np.searchsorted(r[-1].vertices, f); r[-1].fabric = geo.Fabric(T.Y[r[-1].vertices], r[-1].local)
     T.piece_area = area; T.trims = r; return r
 
 

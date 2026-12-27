@@ -199,11 +199,11 @@ class Checks(unittest.TestCase):
         u = np.linspace(0, 2 * np.pi, n); tube = np.array([(.01 * np.sin(a), y, .01 * np.cos(a)) for a in u for y in x]); q = part(tube, F); w = tools.rub_weight(q, tube, tube[n // 2], tube[n // 2], .04, 1., n // 2); self.assertGreater(w[n // 2], .9); self.assertEqual(w[tube[:, 2] < -.005].max(), 0)
 
     def test_belt_stays_on_the_fabric(self):
-        """A belt of the same part, with long triangles, does not cut through the curved fabric below it, and what is laid on it follows."""
+        """A belt of the same part, with long triangles, does not cut through the curved fabric below it, and what is laid on it follows. Even on the earrings: some mods put a jacket there."""
         from bodyweave import geo, trims
         def strip(r, y0, y1, n, m): a = np.linspace(-1, 1, n); y = np.linspace(y0, y1, m); i = lambda u, v: u * m + v; return np.array([(r * np.sin(u), v, r * np.cos(u)) for u in a for v in y]), np.array([t for u in range(n - 1) for v in range(m - 1) for t in ((i(u, v), i(u + 1, v), i(u + 1, v + 1)), (i(u, v), i(u + 1, v + 1), i(u, v + 1)))])
         body, cloth, belt = strip(.09, 0, .3, 41, 31), strip(.1, 0, .3, 41, 31), strip(.1035, .14, .16, 9, 2); P = np.concatenate([cloth[0], belt[0]]); F = np.concatenate([cloth[1], belt[1] + len(cloth[0])]); fabric = geo.Fabric(P, F); lab = fabric.lab[fabric.w]; S = geo.Surface(*body, None, .03)
-        part = SimpleNamespace(id='a', fabric=fabric, rigid=np.zeros(2, bool)); co = dict(i=np.zeros(0, int), I=np.zeros((0, 3), int), B=np.zeros((0, 3)), direction=np.zeros(0), ext=np.zeros(0, bool), e=np.zeros(0)); T = SimpleNamespace(Y=P, T=F, lab=lab, pid=np.zeros(len(P), int), part_list=[part], tr=dict(a=slice(0, len(P))), Ssrc=S, target=lambda s: (None, S), seams=np.zeros(0, int), co=co, St_n=lambda X: np.zeros((0, 3)))
+        part = SimpleNamespace(id='a', place='ear', fabric=fabric, rigid=np.zeros(2, bool)); co = dict(i=np.zeros(0, int), I=np.zeros((0, 3), int), B=np.zeros((0, 3)), direction=np.zeros(0), ext=np.zeros(0, bool), e=np.zeros(0)); T = SimpleNamespace(Y=P, T=F, lab=lab, pid=np.zeros(len(P), int), part_list=[part], tr=dict(a=slice(0, len(P))), Ssrc=S, target=lambda s: (None, S), seams=np.zeros(0, int), co=co, St_n=lambda X: np.zeros((0, 3)))
         t, = trims.find(T); self.assertEqual(len(t.vertices), 18); X = P.copy(); b = lab == lab[-1]; X[b] *= [.97, 1, .97]; self.assertGreater(trims.buried(T, 'x', X, t)[0], .2); Z = trims.lay(T, 'x', X); self.assertLess(trims.buried(T, 'x', Z, t)[0], .01); self.assertTrue((Z[~b] == X[~b]).all()); self.assertLessEqual(np.linalg.norm(Z - X, axis=1).max(), trims.FAR + 1e-9)
         again = trims.lay(T, 'x', Z); self.assertTrue((again == Z).all()); X2 = X.copy(); L2 = trims.lay(T, 'x', X, only=[t]); self.assertLess(trims.buried(T, 'x', L2, t)[0], trims.buried(T, 'x', X, t)[0]); self.assertGreater(trims.noticeable(T, 'x', X, t), 0); self.assertEqual(trims.noticeable(T, 'x', Z, t), 0); self.assertTrue((X == X2).all()); self.assertIs(trims.nearest(T, dict(a=X), 'a', int(np.linalg.norm(X[~b] - X[b][8], axis=1).argmin())), t)
 
@@ -274,6 +274,68 @@ class Checks(unittest.TestCase):
         T = SimpleNamespace(pressed=dict(i=i, I=Ta[t], B=w, e=e), part_list=parts, tr={'top:0': slice(0, n), 'top:1': slice(n, len(P))}); X = P.copy(); X[:n, 2] += .001 * (1 + X[:n, 0] / .1); self.assertTrue((X[n:, 2] < .001).all())
         with patch('bodyweave.outfit.as_one_block', lambda p, v: v): Y = Outfit.press(T, X, np.ones(len(X), bool))
         front = Y[i, 2] - np.einsum('nk,nk->n', w, Y[Ta[t], 2]); self.assertTrue(np.allclose(front, .0003, atol=5e-5)); self.assertTrue(np.allclose(Y[:n], P[:n] + [0, 0, 1] * (.001 * (1 + P[:n, :1] / .1))))
+
+    def test_heels_whose_feet_share_one_texture(self):
+        """Both feet drawn with the texture of the same one: each is still recognised as arched. In the texture of the game, where the two sides share one drawing, nothing is looked for in the mirror image."""
+        from bodyweave import bodies
+        v, z = (g.ravel() for g in np.meshgrid(np.linspace(0, 1, 14), np.linspace(0, 1, 30))); n = len(v); i = np.arange(n).reshape(30, 14); a, b, c, d = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel(); T = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+        one = np.c_[.05 + .05 * v, .02 + .02 * np.sin(3 * v), -.08 + .2 * z]; u = np.c_[.05 + .3 * v, .1 + .3 * z]; left = u * [-1, 1] + [1, 0]; toe = np.tile(z > .7, 2).astype(float)
+        def feet(P, right, left, layout): return dict(P=np.concatenate([P * [-1, 1, 1], P]), T=np.concatenate([T, T[:, ::-1] + n]), UV=np.concatenate([right, left]), W=np.c_[1 - toe, toe], bone_names=['j_asi_d_l', 'j_asi_e_l'], layout=layout)
+        r = np.radians(25); R = np.array([[1, 0, 0], [0, np.cos(r), -np.sin(r)], [0, np.sin(r), np.cos(r)]]); body = feet(one, u, left, 'bibo'); angle = lambda p, k: np.degrees(np.arccos((np.trace(p[k][0]) - 1) / 2))
+        for uv in ((u, left), (u, u), (left, left)):
+            skin = feet(one @ R.T, *uv, 'bibo'); p = bodies.foot_pose(body, skin); self.assertEqual(len(p), 4); [self.assertAlmostEqual(angle(p, k), 25, 3) for k in p]
+            x, ok = bodies.shift(body, skin, body['UV'], body['P']); self.assertGreater(ok.mean(), .99); self.assertTrue(np.allclose((body['P'] + x)[ok], skin['P'][ok], atol=1e-4))
+        game = feet(one, u, u, 'a'); self.assertFalse(bodies.shift(game, game, left[:5], one[:5])[1].any()); self.assertEqual(bodies.merge([body, skin])['layout'], 'bibo'); self.assertEqual(bodies.merge([body, game])['layout'], '')
+
+    def test_no_spike_between_the_toes(self):
+        """A few points of a foot that follow the wrong toe move like their neighbours again; the rest of the skin does not change at all."""
+        from bodyweave.bodies import even_toes
+        x, z = map(np.ravel, np.meshgrid(np.linspace(0, .1, 41), np.linspace(0, .1, 41))); c = (np.arange(40)[:, None] * 41 + np.arange(40)).ravel(); T = np.concatenate([np.stack([c, c + 1, c + 42], 1), np.stack([c, c + 42, c + 41], 1)]); P = np.stack([x, .05 + 0 * x, z], 1)
+        d = np.stack([.004 * x / .1, 0 * x, .002 + 0 * x], 1); self.assertTrue(np.array_equal(even_toes(P, T, d), d)); near = np.hypot(x - .05, z - .05); bad = d.copy(); bad[near < .003] += [.006, .003, 0]; r = even_toes(P, T, bad)
+        self.assertLess(np.linalg.norm(r - d, axis=1).max(), .0015); self.assertTrue(np.array_equal(r[near > .02], d[near > .02])); self.assertTrue(np.array_equal(even_toes(P + [0, 1, 0], T, bad), bad))
+
+    def test_toe_between_a_nail_and_the_sole(self):
+        """The sole and the nail of a toe are not two layers, the toe is between them; the sole and the strap below it are."""
+        from bodyweave import geo
+        from bodyweave.outfit import Outfit, Part
+        def sheet(z, k, up=1): g = np.linspace(-.03, .03, k); x, y = map(np.ravel, np.meshgrid(g, g)); c = (np.arange(k - 1)[:, None] * k + np.arange(k - 1)).ravel(); T = np.concatenate([np.stack([c, c + 1, c + k + 1], 1), np.stack([c, c + k + 1, c + k], 1)]); return np.stack([x, y + .05, 0 * x + z], 1), T[:, ::up]
+        def pairs(lift):
+            o = Outfit.__new__(Outfit); o.part_list = []; l = sheet(.0055, 13), sheet(-.0055, 21, -1), sheet(-.009, 17, -1)       # nail, sole, strap ; the skin is at 5 mm on both sides
+            for i, (P, T) in enumerate(l): p = Part.__new__(Part); p.id, p.place, p.Y, p.T = f'sho:{i}', 'sho', P + [0, lift, 0], T; p.fabric = geo.Fabric(p.Y, T); p.N = geo.normals_of(p.Y, T, p.fabric.w); p.rigid = np.zeros(1, bool); o.part_list.append(p)
+            (A, Ta), (B, Tb) = sheet(.005, 21), sheet(-.005, 21, -1); o.Y = np.concatenate([p.Y for p in o.part_list]); o.Ssrc = geo.Surface(np.concatenate([A, B]) + [0, lift, 0], np.concatenate([Ta, Tb + len(A)]), None, .03); o._order_layers(); who = np.repeat([0, 1, 2], [len(p.Y) for p in o.part_list]); return {(int(a), int(b)) for a, b in zip(who[o.co['i']], o.co['pj'])}
+        self.assertEqual(pairs(0), {(1, 2), (2, 1)}); self.assertIn((0, 1), pairs(1.))       # elsewhere than on the foot, nothing changes
+
+    def test_toes_of_the_author(self):
+        """What the author did to the toes of an arched foot is found again on the new body: a nail has to lie on them."""
+        from bodyweave.outfit import Outfit
+        x, z = map(np.ravel, np.meshgrid(np.linspace(.03, .1, 21), np.linspace(0, .1, 31))); c = (np.arange(30)[:, None] * 21 + np.arange(20)).ravel(); T = np.concatenate([np.stack([c, c + 1, c + 22], 1), np.stack([c, c + 22, c + 21], 1)]); foot = lambda y: dict(P=np.stack([x, y + 0 * x, z], 1), T=T, UV=np.stack([x * 4, z * 8 + .05], 1), W=np.ones((len(x), 1)), bone_names=['a'], layout='bibo')
+        lift = .004 * z / .1; a, b, skin = foot(.02), foot(.03), foot(.02 + lift); o = SimpleNamespace(skins=dict(sho=skin), _sunk=lambda *k: np.zeros(len(x), bool)); o.toes = Outfit._own_toes(o, a)
+        self.assertTrue(np.allclose(Outfit._with_toes(o, a)['P'], skin['P'], atol=3e-4)); self.assertTrue(np.allclose(Outfit._with_toes(o, b)['P'], b['P'] + np.stack([0 * x, lift, 0 * x], 1), atol=3e-4)); o.toes = None; self.assertIs(Outfit._with_toes(o, b), b)
+
+    def test_bodies_do_not_pile_up_in_memory(self):
+        """Every body is compared with the skin of the mod, but only the chosen one stays in memory."""
+        from bodyweave import bodies
+        x, y = map(np.ravel, np.meshgrid(np.linspace(-.1, .1, 21), np.linspace(1, 1.2, 21))); c = (np.arange(20)[:, None] * 21 + np.arange(20)).ravel(); T = np.concatenate([np.stack([c, c + 1, c + 22], 1), np.stack([c, c + 22, c + 21], 1)])
+        def body(k): return dict(P=np.stack([x, y, .1 + k * .002 * np.sin(20 * y)], 1), T=T, W=np.ones((441, 1)), bone_names=['a'], UV=np.stack([x * 4 + .5, y * 4 - 4 + .1], 1), layout='bibo')
+        C = bodies.Catalogue.__new__(bodies.Catalogue); C.c = {}; C.f = [dict(file=str(k), place='top', family=f'body {k}', title='', naked=True, target=False, layout='bibo') for k in range(6)]
+        with patch('bodyweave.bodies._load', lambda f: body(int(f.stem))): e, gap = C.choose('top', body(3)); self.assertEqual((e['file'], gap), ('3', 0.)); C.read_data(e); self.assertLessEqual(len(C.c), 2)
+
+    def test_piece_without_a_triangle(self):
+        """The last piece of fabric may have vertices and no triangle: the mod still converts."""
+        from bodyweave import geo
+        from bodyweave.outfit import Outfit, Part
+        o = Outfit.__new__(Outfit); o.part_list = []; g = np.linspace(-.1, .1, 9); x, y = map(np.ravel, np.meshgrid(g, g)); c = (np.arange(8)[:, None] * 9 + np.arange(8)).ravel(); T = np.concatenate([np.stack([c, c + 1, c + 10], 1), np.stack([c, c + 10, c + 9], 1)])
+        for i, z in enumerate((.002, .006)):
+            p = Part.__new__(Part); p.id, p.place, p.T = f'top:{i}', 'top', T; p.Y = np.stack([x, y + 1, 0 * x + z], 1)
+            if i: p.Y = np.concatenate([p.Y, [[.031, 1.012, .0023]]])
+            p.fabric = geo.Fabric(p.Y, T); p.N = geo.normals_of(p.Y, T, p.fabric.w); p.rigid = np.zeros(1 + i, bool); o.part_list.append(p)
+        o.Y = np.concatenate([p.Y for p in o.part_list]); o.Ssrc = geo.Surface(np.stack([2 * x, y + 1, 0 * x], 1), T, None); o._order_layers(); self.assertGreater(len(o.co['i']), 0)
+
+    def test_patch_notes_are_those_of_this_version(self):
+        """A version is published with its own patch notes: those of the previous one would stop the build."""
+        from bodyweave.config import VERSION
+        d = Path(__file__).parent / 'packaging'; self.assertEqual((d / 'release_notes.md').read_text('utf-8').splitlines()[0], f'# Patch notes {VERSION}')
+        self.assertIn(f'version="{VERSION.replace("-", "~")}"', (d / 'io.github.rootcaster.Bodyweave.metainfo.xml').read_text('utf-8'))
 
     def test_hole_on_the_chest(self):
         """A small round hole on the chest is filled; the neck, and a hole elsewhere, are left alone."""

@@ -65,7 +65,7 @@ class Outfit:
             if e is not None: notes.append((pl, cat.title(f), e))
         self.recognised = notes; self.cat = cat; src = [cat.read_data(self.bodies[p]) for p in PLACES]; self.learned = set()
         self.pose = bodies.foot_pose(src[3], self.skins['sho']) if self.skins.get('sho') is not None and self.skins['sho']['layout'] == src[3]['layout'] else None
-        if self.pose: say(txt('High heels: the foot is arched as in the mod')); src[3] = self._arched(src[3])
+        if self.pose: say(txt('High heels: the foot is arched as in the mod')); self.toes = None; src[3] = self._arched(src[3]); self.toes = self._own_toes(src[3]); src[3] = self._with_toes(src[3])
         for i, pl in enumerate(PLACES):
             skin = self._skin_for(pl, every); e = next((e for p, _, e in notes if p == pl), 0.)
             if e > .0002 and not (pl == 'sho' and self.pose) and skin['layout'] == src[i]['layout']:       # this body is not installed: take its shape from the skin of the mod
@@ -105,6 +105,16 @@ class Outfit:
 
     def _arched(self, p): return {k: v for k, v in p.items() if k[0] != '_'} | dict(P=bodies.pose_foot(p, self.pose, p['P']))
 
+    def _own_toes(self, p):
+        """What the author did to the foot beyond bending the ankle and the toes: the arched body p, and how far the skin of the mod is from it."""
+        s = self.skins['sho']; d, ok = bodies.shift(p, s, p['UV'], p['P']); ok &= ~self._sunk('sho', p, d)
+        return (p, bodies.even_toes(p['P'], p['T'], bodies.spread(p, d, ok))) if ok.mean() > .2 else None
+
+    def _with_toes(self, p):
+        """The same toes on another arched body: whatever lies on the skin, nails for example, has to find it where it really is."""
+        if self.toes is None: return p
+        a, d = self.toes; I, B, e = bodies.Flat.of(a).find(p['UV'], p['P'][:, 0], p['P']); v = bodies.spread(p, np.einsum('nk,nkc->nc', B, d[I]), e < .004); return {k: v for k, v in p.items() if k[0] != '_'} | dict(P=p['P'] + bodies.even_toes(p['P'], p['T'], v))
+
     def piece(self, place, shape_name): return self.goal['top'][shape_name] if place == 'top' else self.goal[place]
 
     def goal_pieces(self, shape_name):
@@ -113,7 +123,7 @@ class Outfit:
             r = [self.cat.read_data(self.piece(pl, shape_name)) for pl in PLACES]
             for i, pl in enumerate(PLACES):       # already the right body here
                 if pl not in self.learned and self.piece(pl, shape_name)['file'] == self.bodies[pl]['file']: r[i] = self.pieces[i]
-            if self.pose and r[3] is not self.pieces[3]: r[3] = self._arched(r[3])
+            if self.pose and r[3] is not self.pieces[3]: r[3] = self._with_toes(self._arched(r[3]))
             self.goals[shape_name] = self._hidden_ends(r)
         return self.goals[shape_name]
 
@@ -146,7 +156,7 @@ class Outfit:
             k = np.flatnonzero(~ok); S = self.Ssrc; i, _ = S.g.closest(P[k]); j = np.maximum(i, 0); far = i < 0
             if '_shift' not in b: x, o = bodies.shift(a, b, a['UV'], a['P']); b['_shift'] = bodies.spread(a, x, o)
             d[k] = np.where(far[:, None], 0, np.einsum('nk,nkc->nc', S.B[j], b['_shift'][S.I[j]]))
-        return P + d
+        return P + (bodies.even_toes(P, m.tris, d) if bodies.BARE.search(m.mat) else d)
 
     def target_whole(self, shape_name):
         """The new body with its four pieces, even those the mod does not carry."""
@@ -176,9 +186,11 @@ class Outfit:
         # "outwards" direction: normal of the source body, otherwise normal of the fabric
         k, _ = self.Ssrc.g.closest(self.Y[i]); b = np.where((k >= 0)[:, None], self.Ssrc.N[np.maximum(k, 0)], N[i]); direction = np.sign(e[i]); ext = direction * (S.N[j] * b).sum(1) > 0
         self.co = dict(i=i, I=S.I[j], B=S.B[j], direction=direction, ext=ext, e=np.abs(e[i]), pj=self.pid[S.I[j][:, 0]])
+        low = np.flatnonzero((self.Y[i][:, 1] < .16) & (self.co['e'] > .002)); across = np.zeros(len(i), bool)
+        if len(low): q = self.co; h, _, k = self.Ssrc.signed_distance((self.Y[i[low]] + np.einsum('nk,nkc->nc', q['B'][low], self.Y[q['I'][low]])) / 2, None, True); across[low[(k >= 0) & (h < -.001)]] = True; self.co = {n: v[~across] for n, v in q.items()}       # a sole and a nail are not two layers: the toe is between them
 
         # layers pressed together, too close to be ordered one point at a time: the one with the finer mesh follows the other
-        F = self.Y[self.T]; g = self.lab[self.T[:, 0]]; size = np.bincount(g, np.linalg.norm(F - np.roll(F, 1, 1), axis=2).mean(1)) / np.maximum(np.bincount(g), 1); follows = lambda a, b: (size[a] < size[b]) | (size[a] == size[b]) & (a > b)
+        F = self.Y[self.T]; g = self.lab[self.T[:, 0]]; n_lab = self.lab.max() + 1; size = np.bincount(g, np.linalg.norm(F - np.roll(F, 1, 1), axis=2).mean(1), n_lab) / np.maximum(np.bincount(g, minlength=n_lab), 1); follows = lambda a, b: (size[a] < size[b]) | (size[a] == size[b]) & (a > b)
         i, j, B, e = geo.on_faces(self.Y, self.Y, self.T, lambda a, t: follows(self.lab[a], g[t]), PRESSED); self.pressed = dict(i=i, I=self.T[j], B=B, e=e)
 
         # seams: edges of two parts lying at the same place in the original (top and bottom of one dress)

@@ -1,6 +1,6 @@
 # Patch notes 0.1.0-alpha.3
 
-**Third alpha.** Not yet checked in game. If an outfit converts badly, [send me the link to the mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
+**Third alpha.** Expect defects. If an outfit converts badly, [send me the link to the mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
 
 - High heels: boots are no longer destroyed when the mod draws both feet with the same texture. Nails and toes stay in place, and the skin no longer has spikes between the toes.
 - Some outfits stopped with “An unexpected problem occurred”: they now convert.
@@ -9,7 +9,7 @@
 
 ## Français
 
-**Troisième alpha.** Pas encore vérifiée en jeu. Si une tenue se convertit mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
+**Troisième alpha.** Attends-toi à des défauts. Si une tenue se convertit mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
 
 - Talons hauts : les bottes ne sont plus détruites quand le mod dessine les deux pieds avec la même texture. Les ongles et les orteils restent en place, et la peau n’a plus de pointes entre les orteils.
 - Certaines tenues s’arrêtaient sur « Un problème inattendu est survenu » : elles se convertissent maintenant.
@@ -18,7 +18,7 @@
 
 ## Deutsch
 
-**Dritte Alpha.** Noch nicht im Spiel geprüft. Wenn sich ein Outfit schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
+**Dritte Alpha.** Rechne mit Fehlern. Wenn sich ein Outfit schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
 
 - High Heels: Stiefel werden nicht mehr zerstört, wenn der Mod beide Füße mit derselben Textur zeichnet. Nägel und Zehen bleiben an ihrem Platz, und die Haut hat keine Spitzen mehr zwischen den Zehen.
 - Manche Outfits brachen mit einem unerwarteten Fehler ab: Sie lassen sich jetzt umwandeln.

@@ -7,7 +7,7 @@
 Bodyweave fait passer les tenues de Final Fantasy XIV **d’un corps féminin à un autre** : Bibo+, Rue+, YAB+, Tre+, LavaBod+ et beaucoup d’autres plus rares. Il fonctionne pour toutes les races qui utilisent ces corps, donc toutes sauf les Lalafells. Il lit un pack Penumbra (`.pmp`), ajuste la tenue au corps que tu choisis et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
 
 > [!WARNING]
-> **C’est une version alpha.** Les conversions ont été vérifiées à l’écran et par des contrôles automatiques, mais **pas encore en jeu**. Attends-toi à des défauts, et regarde le résultat en mouvement avant de l’utiliser.
+> **C’est une version alpha.** Attends-toi à des défauts, et regarde le résultat en mouvement avant de l’utiliser.
 >
 > Si une tenue ne se convertit pas, ou mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml). Donne le lien de la page du mod, pas le fichier.
 
@@ -32,8 +32,6 @@ La page **Corps** liste 51 corps féminins avec une pastille :
 | 🔴 Introuvable | Des tenues le citent, mais aucune page n’a été trouvée. |
 
 Un corps absent de la liste peut aussi fonctionner : installe-le dans Penumbra, puis clique sur **Relire mes corps**, ou passe par **Ajouter un corps depuis un fichier…**.
-
-Des conversions vers ces corps ont déjà été essayées : Rue+, YAB+, Tre+, Bibo+, LavaBod+ (avec LaRue), Neolithe, Muse+, Dionys, Pythia 3, Rox+, Citrus+, Rosehip+, Rosaline et Uranus Redux.
 
 ## Convertir une tenue
 
@@ -67,7 +65,6 @@ Tout se passe sur ton ordinateur. Bodyweave n’envoie rien sur Internet ; les l
 ## Limites
 
 - Corps féminins uniquement. Les corps masculins et les Lalafells ne sont pas pris en charge.
-- Rien n’a encore été validé en jeu, et la version Windows n’a été contrôlée qu’automatiquement.
 - Les boucles d’oreilles ne sont pas converties. Les colliers, bracelets et bagues le sont.
 - Le contrôle utilise une pose au repos. Les défauts en mouvement ne se voient qu’en jeu.
 - Sous une forte poitrine, le tissu peut être un peu plus moulant que dans une version faite à la main. Les tenues à nombreuses couches demandent souvent des retouches.

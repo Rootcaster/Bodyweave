@@ -7,7 +7,7 @@
 Bodyweave überträgt Final-Fantasy-XIV-Outfits **von einem weiblichen Körper auf einen anderen**: Bibo+, Rue+, YAB+, Tre+, LavaBod+ und viele seltenere. Es funktioniert für alle Völker, die diese Körper verwenden, also für alle außer Lalafell. Es liest ein Penumbra-Paket (`.pmp`), passt das Outfit an den gewählten Körper an und erstellt ein neues Paket. Blender oder 3D-Kenntnisse sind nicht nötig.
 
 > [!WARNING]
-> **Dies ist eine Alpha-Version.** Die Umwandlungen wurden am Bildschirm und durch automatische Tests geprüft, aber **noch nicht im Spiel**. Rechne mit Fehlern und sieh dir das Ergebnis in Bewegung an, bevor du es verwendest.
+> **Dies ist eine Alpha-Version.** Rechne mit Fehlern und sieh dir das Ergebnis in Bewegung an, bevor du es verwendest.
 >
 > Wenn sich ein Outfit nicht oder nur schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml). Bitte den Link zur Mod-Seite, nicht die Datei.
 
@@ -32,8 +32,6 @@ Die Seite **Körper** listet 51 weibliche Körper mit einem farbigen Punkt auf:
 | 🔴 Nicht gefunden | Manche Outfits nennen ihn, aber es wurde keine Seite gefunden. |
 
 Auch ein Körper, der nicht in der Liste steht, kann funktionieren: Installiere ihn in Penumbra und klicke auf **Meine Körper neu einlesen**, oder nutze **Körper aus Datei hinzufügen…**.
-
-Umwandlungen auf diese Körper wurden bereits ausprobiert: Rue+, YAB+, Tre+, Bibo+, LavaBod+ (mit LaRue), Neolithe, Muse+, Dionys, Pythia 3, Rox+, Citrus+, Rosehip+, Rosaline und Uranus Redux.
 
 ## Ein Outfit umwandeln
 
@@ -67,7 +65,6 @@ Alles läuft auf deinem Computer. Bodyweave sendet nichts ins Internet; die Link
 ## Grenzen
 
 - Nur weibliche Körper. Männliche Körper und Lalafell werden nicht unterstützt.
-- Noch nichts wurde im Spiel bestätigt, und die Windows-Version wurde nur automatisch geprüft.
 - Ohrringe werden nicht umgewandelt. Halsketten, Armbänder und Ringe schon.
 - Die Prüfung verwendet eine Ruhepose. Fehler in Bewegung sieht man nur im Spiel.
 - Unter einer großen Brust kann der Stoff etwas enger wirken als in einer von Hand gemachten Version. Outfits mit vielen Schichten brauchen oft Korrekturen.

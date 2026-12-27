@@ -7,7 +7,7 @@
 Bodyweave moves Final Fantasy XIV outfits **from one female body to another**: Bibo+, Rue+, YAB+, Tre+, LavaBod+ and many rarer ones. It works for every race that uses these bodies, so all of them except Lalafell. It reads a Penumbra pack (`.pmp`), fits the outfit to the body you choose, and creates a new pack. You do not need Blender or any 3D knowledge.
 
 > [!WARNING]
-> **This is an alpha.** Conversions have been checked on screen and by automatic tests, but **not yet in game**. Expect defects, and look at the result in motion before using it.
+> **This is an alpha.** Expect defects, and look at the result in motion before using it.
 >
 > If an outfit does not convert, or converts badly, [send me the link to the mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml). Please send the link to the mod page, not the mod file.
 
@@ -32,8 +32,6 @@ The **Bodies** page lists 51 female bodies with a coloured dot:
 | 🔴 Not found | Some outfits name it, but no page was found. |
 
 A body that is not in the list can work too: install it in Penumbra, then click **Read my bodies again**, or use **Add a body from a file…**.
-
-Conversions to these bodies have been tried so far: Rue+, YAB+, Tre+, Bibo+, LavaBod+ (with LaRue), Neolithe, Muse+, Dionys, Pythia 3, Rox+, Citrus+, Rosehip+, Rosaline and Uranus Redux.
 
 ## Convert an outfit
 
@@ -67,7 +65,6 @@ Everything runs on your computer. Bodyweave sends nothing over the internet; the
 ## Limits
 
 - Female bodies only. Male bodies and Lalafell are not covered.
-- Nothing has been validated in game yet, and the Windows version has only been checked automatically.
 - Earrings are not converted. Necklaces, bracelets and rings are.
 - The check uses a resting pose. Problems that appear during movement can only be seen in game.
 - Under a large chest, fabric may look a little tighter than in a version made by hand. Very layered outfits often need corrections.

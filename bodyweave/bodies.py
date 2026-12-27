@@ -201,7 +201,7 @@ def add_body(path):
     """Add a body from a .pmp file that is not installed. Returns its name."""
     m = _Mod(path); r = read_body(m)
     if not r: raise ValueError(txt('This file is not a female body, or it is a Lalafell one.'))
-    name = family_of(m.name) or m.name[:40]; index = catalogue_index(); k = len(index); _write_body(DATA / 'bodies', index, name, r, Path(path).name)
+    (DATA / 'bodies').mkdir(parents=True, exist_ok=True); name = family_of(m.name) or m.name[:40]; index = catalogue_index(); k = len(index); _write_body(DATA / 'bodies', index, name, r, Path(path).name)
     for e in index[k:]: e['added'] = True
     config.write_whole(DATA / 'bodies/index.json', lambda o: o.write(json.dumps(index, ensure_ascii=False, indent=1).encode())); return name
 
@@ -220,7 +220,9 @@ def _activate(new):
 def catalogue_index():
     try: return json.loads((DATA / 'bodies/index.json').read_text(encoding='utf-8'))
     except (OSError, ValueError): return []
-def ready(): return bool(catalogue_index())
+def ready():
+    """The bodies were read, and each part is there. A body added from a file before that is not enough."""
+    l = catalogue_index(); return not all(e.get('added') for e in l) and {e['place'] for e in l if e['target']}.issuperset(PLACES)
 def installed(): return {e['family'].split('+')[0].lower() for e in catalogue_index() if e['target']}
 
 

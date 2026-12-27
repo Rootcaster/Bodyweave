@@ -379,5 +379,14 @@ class Checks(unittest.TestCase):
         with patch('bodyweave.textures._from_game', lambda p: None):
             t = textures.dress(p, dict(top=0), part); self.assertEqual(t.colour[5, 5].tolist(), [255, 0, 0, 90]); self.assertTrue(t.see_through and not t.one_sided); o['Files'].pop(m % 2); self.assertIsNone(textures.dress(p, dict(top=0), part))
 
+    def test_body_added_before_the_first_reading(self):
+        """A body added from a file at the first launch: the bodies are still to be read, and none of their parts may be missing."""
+        from bodyweave import bodies
+        l = [dict(family='Bibo+', place=p, target=True) for p in bodies.PLACES]; game = dict(family='Vanilla', place='top', target=False)
+        for index, r in (([], False), ([e | dict(added=True) for e in l], False), (l + [game], True), ([e | dict(added=True) for e in l] + [game], True), (l[:2] + [game], False)):
+            with patch('bodyweave.bodies.catalogue_index', lambda: index): self.assertEqual(bodies.ready(), r)
+        with tempfile.TemporaryDirectory() as d, patch('bodyweave.bodies.DATA', Path(d) / 'app_data'), patch('bodyweave.bodies._Mod', lambda p: SimpleNamespace(name='Bibo+')), patch('bodyweave.bodies.read_body', lambda m: [1]), patch('bodyweave.bodies._write_body', lambda folder, index, *a: index.append(dict(l[0]))):
+            self.assertEqual(bodies.add_body('Bibo+.pmp'), 'Bibo+'); self.assertTrue(bodies.catalogue_index()[0]['added']); self.assertFalse(bodies.ready())
+
 
 if __name__ == '__main__': unittest.main()

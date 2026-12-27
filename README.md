@@ -37,26 +37,25 @@ A body that is not in the list can work too: install it in Penumbra, then click 
 
 1. **First start.** Check the two folders Bodyweave found (Penumbra mods and the game), then click **Read the bodies**.
 2. **Open a mod.** Pick it in the library, click **Open a mod**, or drop a `.pmp` or `.zip` file into the window. Then click **Set up conversion**.
-3. **Choose the version to start from**, if the mod offers several. The recommended one is already selected. **Find the best body** compares up to four of them for you; it takes a few minutes.
+3. **Choose the version to start from**, if the mod offers several. The recommended one is already selected.
 4. **Choose the new body** and tick one or more chest sizes. The legs follow the variant of the chest (LaRue, Yiggle).
-5. **Convert.** The original is on the left, the result on the right. Doubtful spots are pointed out.
+5. **Convert.** The original is on the left, the result on the right.
 6. **Export the pack** and import it into Penumbra. The new body must be enabled there too, and its chest size must match the one of the outfit.
 
 If you see a problem in game, open **My projects** and click **I saw a problem in game**: your work resumes where you left it.
 
-## Fix a problem
+## Adjust the outfit
 
-**Simple mode.** Click **Something is wrong**, click the spot, then choose the sentence that describes it. Bodyweave shows several versions and you pick the best picture.
+**Mod options**, on the left: tick or untick the options the author built into the outfit. This only changes the preview; they all stay available in Penumbra.
 
-**Advanced mode.** Fifteen tools, each with a drawing of what it does. You can undo everything, and your corrections apply to every chest size.
+**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 26 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every chest size you chose.
 
 ## How it works
 
 1. **Recognise the body.** The skin contained in the outfit is compared, point by point, with the bodies you have.
 2. **Match the two bodies.** Bodies that share the same skin layout are matched exactly; the others are matched by their shape.
 3. **Move the fabric.** Close-fitting fabric follows the body and stays stretched over the chest. Loose fabric, such as a skirt, keeps its fall. Jewels and buckles stay rigid.
-4. **Check and repair.** Bodyweave looks for skin showing through, garments clipping, crumpled fabric and hems below the feet, and fixes what it can.
-5. **Write a new pack.** The original mod is never changed, and an existing pack is never overwritten.
+4. **Write a new pack.** The original mod is never changed, and an existing pack is never overwritten.
 
 Races for which the author uses the same model receive the converted one. Races with a model of their own go back to the common, converted model.
 
@@ -66,7 +65,7 @@ Everything runs on your computer. Bodyweave sends nothing over the internet; the
 
 - Female bodies only. Male bodies and Lalafell are not covered.
 - Earrings are not converted. Necklaces, bracelets and rings are.
-- The check uses a resting pose. Problems that appear during movement can only be seen in game.
+- The preview shows a resting pose. Problems that appear during movement can only be seen in game.
 - Under a large chest, fabric may look a little tighter than in a version made by hand. Very layered outfits often need corrections.
 
 ## Install

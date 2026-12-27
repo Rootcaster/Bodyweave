@@ -37,26 +37,25 @@ Auch ein Körper, der nicht in der Liste steht, kann funktionieren: Installiere 
 
 1. **Erster Start.** Prüfe die beiden gefundenen Ordner (Penumbra-Mods und Spiel) und klicke auf **Körper einlesen**.
 2. **Mod öffnen.** Wähle ihn in der Bibliothek, klicke auf **Mod öffnen** oder ziehe eine `.pmp`- oder `.zip`-Datei ins Fenster. Klicke dann auf **Konvertierung vorbereiten**.
-3. **Ausgangsversion wählen**, falls der Mod mehrere anbietet. Die empfohlene ist schon ausgewählt. **Besten Körper finden** vergleicht bis zu vier davon; das dauert einige Minuten.
+3. **Ausgangsversion wählen**, falls der Mod mehrere anbietet. Die empfohlene ist schon ausgewählt.
 4. **Neuen Körper wählen** und eine oder mehrere Brustgrößen ankreuzen. Die Beine folgen der Variante der Brust (LaRue, Yiggle).
-5. **Umwandeln.** Links ist das Original, rechts das Ergebnis. Zweifelhafte Stellen werden angezeigt.
+5. **Umwandeln.** Links ist das Original, rechts das Ergebnis.
 6. **Paket exportieren** und in Penumbra importieren. Auch der neue Körper muss dort aktiv sein, mit derselben Brustgröße wie das Outfit.
 
 Wenn du im Spiel einen Fehler siehst, öffne **Meine Projekte** und klicke auf **Ich habe im Spiel einen Fehler gesehen**: Du machst dort weiter, wo du aufgehört hast.
 
-## Einen Fehler beheben
+## Das Outfit anpassen
 
-**Einfacher Modus.** Klicke auf **Etwas stimmt nicht**, dann auf die Stelle, und wähle den passenden Satz. Bodyweave zeigt mehrere Versionen und du behältst das beste Bild.
+**Mod-Optionen**, links: Aktiviere oder deaktiviere die Optionen, die der Autor eingebaut hat. Das ändert nur die Vorschau; in Penumbra bleiben alle verfügbar.
 
-**Erweiterter Modus.** Fünfzehn Werkzeuge, jedes mit einer Zeichnung seiner Wirkung. Alles lässt sich rückgängig machen, und deine Korrekturen gelten für alle Brustgrößen.
+**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 26 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle gewählten Brustgrößen.
 
 ## So funktioniert es
 
 1. **Körper erkennen.** Die Haut im Outfit wird Punkt für Punkt mit deinen Körpern verglichen.
 2. **Beide Körper zuordnen.** Körper mit gleich aufgebauter Haut werden exakt zugeordnet, die anderen anhand ihrer Form.
 3. **Stoff bewegen.** Enger Stoff folgt dem Körper und bleibt über der Brust gespannt. Weiter Stoff wie ein Rock behält seinen Fall. Schmuck und Schnallen bleiben starr.
-4. **Prüfen und reparieren.** Bodyweave sucht nach durchscheinender Haut, sich durchdringenden Kleidungsstücken, zerknittertem Stoff und Säumen unter den Füßen und behebt, was es kann.
-5. **Neues Paket schreiben.** Der ursprüngliche Mod wird nie verändert und ein vorhandenes Paket nie überschrieben.
+4. **Neues Paket schreiben.** Der ursprüngliche Mod wird nie verändert und ein vorhandenes Paket nie überschrieben.
 
 Völker, für die der Autor dasselbe Modell verwendet, erhalten das umgewandelte. Völker mit eigenem Modell kehren zum gemeinsamen, umgewandelten Modell zurück.
 
@@ -66,7 +65,7 @@ Alles läuft auf deinem Computer. Bodyweave sendet nichts ins Internet; die Link
 
 - Nur weibliche Körper. Männliche Körper und Lalafell werden nicht unterstützt.
 - Ohrringe werden nicht umgewandelt. Halsketten, Armbänder und Ringe schon.
-- Die Prüfung verwendet eine Ruhepose. Fehler in Bewegung sieht man nur im Spiel.
+- Die Vorschau zeigt eine Ruhepose. Fehler in Bewegung sieht man nur im Spiel.
 - Unter einer großen Brust kann der Stoff etwas enger wirken als in einer von Hand gemachten Version. Outfits mit vielen Schichten brauchen oft Korrekturen.
 
 ## Installieren

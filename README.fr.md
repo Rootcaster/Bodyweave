@@ -37,26 +37,25 @@ Un corps absent de la liste peut aussi fonctionner : installe-le dans Penumbra, 
 
 1. **Premier lancement.** Vérifie les deux dossiers trouvés par Bodyweave (mods Penumbra et jeu), puis clique sur **Lire les corps**.
 2. **Ouvrir un mod.** Choisis-le dans la bibliothèque, clique sur **Ouvrir un mod** ou dépose un fichier `.pmp` ou `.zip` dans la fenêtre. Clique ensuite sur **Préparer la conversion**.
-3. **Choisir la version de départ**, si le mod en propose plusieurs. La version conseillée est déjà choisie. **Trouver le meilleur corps** en compare jusqu’à quatre pour toi, en quelques minutes.
+3. **Choisir la version de départ**, si le mod en propose plusieurs. La version conseillée est déjà choisie.
 4. **Choisir le nouveau corps** et cocher une ou plusieurs poitrines. Les jambes suivent la variante de la poitrine (LaRue, Yiggle).
-5. **Convertir.** L’original est à gauche, le résultat à droite. Les endroits douteux sont signalés.
+5. **Convertir.** L’original est à gauche, le résultat à droite.
 6. **Exporter le pack** et l’importer dans Penumbra. Le nouveau corps doit y être activé aussi, avec la même poitrine que la tenue.
 
 Si tu vois un défaut en jeu, ouvre **Mes projets** et clique sur **J’ai vu un défaut en jeu** : ton travail reprend où tu l’avais laissé.
 
-## Corriger un défaut
+## Retoucher la tenue
 
-**Mode simple.** Clique sur **Quelque chose ne va pas**, clique à l’endroit concerné, puis choisis la phrase qui le décrit. Bodyweave propose plusieurs versions et tu gardes la meilleure image.
+**Options du mod**, à gauche : coche ou décoche les options prévues par l’auteur. Cela ne change que l’aperçu ; elles restent toutes disponibles dans Penumbra.
 
-**Mode avancé.** Quinze outils, chacun avec un dessin de ce qu’il fait. Tout peut être annulé, et tes corrections s’appliquent à toutes les poitrines choisies.
+**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 26 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les poitrines choisies.
 
 ## Comment ça marche
 
 1. **Reconnaître le corps.** La peau contenue dans la tenue est comparée, point par point, aux corps que tu possèdes.
 2. **Faire correspondre les deux corps.** Les corps dont la peau est organisée de la même façon sont reliés exactement ; les autres le sont d’après leur forme.
 3. **Déplacer le tissu.** Le tissu moulant suit le corps et reste tendu sur la poitrine. Le tissu ample, comme une jupe, garde son tombé. Les bijoux et les boucles restent rigides.
-4. **Vérifier et réparer.** Bodyweave cherche la peau qui traverse, les vêtements qui se traversent, le tissu froissé et les ourlets sous les pieds, et corrige ce qu’il peut.
-5. **Écrire un nouveau pack.** Le mod d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé.
+4. **Écrire un nouveau pack.** Le mod d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé.
 
 Les races pour lesquelles l’auteur utilise le même modèle reçoivent le modèle converti. Celles qui ont leur propre modèle reviennent au modèle commun converti.
 
@@ -66,7 +65,7 @@ Tout se passe sur ton ordinateur. Bodyweave n’envoie rien sur Internet ; les l
 
 - Corps féminins uniquement. Les corps masculins et les Lalafells ne sont pas pris en charge.
 - Les boucles d’oreilles ne sont pas converties. Les colliers, bracelets et bagues le sont.
-- Le contrôle utilise une pose au repos. Les défauts en mouvement ne se voient qu’en jeu.
+- L’aperçu montre une pose au repos. Les défauts en mouvement ne se voient qu’en jeu.
 - Sous une forte poitrine, le tissu peut être un peu plus moulant que dans une version faite à la main. Les tenues à nombreuses couches demandent souvent des retouches.
 
 ## Installer

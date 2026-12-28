@@ -3,12 +3,15 @@ import copy, hashlib, io, json, os, re, shutil, tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
-from . import bodies, mdl
+from . import bodies, known_bodies, mdl
 from .bodies import JEWELS, PLACES, menu_order
+from .known_bodies import family_of
 from .language import txt
 NAMES = dict(top='Top', dwn='Legs', glv='Gloves', sho='Shoes', ear='Earrings', nek='Necklace', wrs='Bracelets', ril='Left ring', rir='Right ring'); SLOTS = dict(top='Body', glv='Hands', dwn='Legs', sho='Feet', ear='Ears', nek='Neck', wrs='Wrists', ril='LFinger', rir='RFinger')
 SIZES = {(True, False): ('Chest size', 'Choose the same chest as your body.'), (False, True): ('Legs size', 'Choose the same legs as your body.'), (True, True): ('Chest and legs size', 'Choose the same chest and legs as your body.')}
-KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0201\1_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', re.I); RACES = re.compile(r'c(0401|0601|0801|1001|1401|1601|1801)(?=[ea]\d{4}_\w{3}\.mdl$)'); FEMALE = {'0401': 'Highlander', '0601': 'Elezen', '0801': 'Miqote', '1001': 'Roegadyn', '1401': 'AuRa', '1601': 'Hrothgar', '1801': 'Viera'}
+KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c(0201|0101|0901)\1_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', re.I)
+# races that wear the common model of the women, of the men and of the big men, unless they have one of their own
+CHILDREN = {'0201': ('Female', {'0401': 'Highlander', '0601': 'Elezen', '0801': 'Miqote', '1001': 'Roegadyn', '1401': 'AuRa', '1601': 'Hrothgar', '1801': 'Viera'}), '0101': ('Male', {'0301': 'Highlander', '0501': 'Elezen', '0701': 'Miqote', '1301': 'AuRa', '1701': 'Viera'}), '0901': ('Male', {'1501': 'Hrothgar'})}
 MATERIAL = re.compile(rb'(mt_c\d{4}[ea]\d{4}_[\w-]+\.mtrl)\0', re.I); norm = lambda n: n.replace('\\', '/').lower()
 
 
@@ -52,8 +55,8 @@ def packs_inside(f):
 
 
 class Pack:
-    def __init__(self, pack_path, member=None, title=None):
-        """member: exact name of the pack to read inside a .zip that contains several. title: only for a pack already in memory."""
+    def __init__(self, pack_path, member=None, title=None, race=None):
+        """race: whose clothes to convert, when the mod holds some for several bodies ('0201' women, '0101' men, '0901' Roegadyn and Hrothgar men). member: exact name of the pack to read inside a .zip that contains several. title: only for a pack already in memory."""
         f = pack_path if title else Path(pack_path); self.pack_path = Path(title) if title else f; self.inside = []; self.internal = None; self.borrowed = {}; self._garments = {}
         z = ZipFile(f)
         if 'meta.json' not in {norm(n) for n in z.namelist()}:
@@ -66,17 +69,23 @@ class Pack:
         self.z = z; self.part_names = {norm(n): n for n in z.namelist()}; js = lambda n: json.loads(z.read(self.part_names[n]).decode('utf-8-sig')); self.meta = js('meta.json')
         if self.meta.get('FileVersion') == 4: self.problem = self.meta.get('DefaultData') or {}; self.groups = self.meta.get('Groups') or []
         else: self.problem = js('default_mod.json') if 'default_mod.json' in self.part_names else {}; self.groups = [js(n) for n in sorted(self.part_names) if re.fullmatch(r'group_[^/]+\.json', n)]
-        self.title = self.meta.get('Name') or self.pack_path.stem; self.options = {}; self.notice = []
+        self.title = self.meta.get('Name') or self.pack_path.stem; every = {}; self.notice = []
         for g in [dict(Name='', Options=[self.problem])] + self.groups:
             for i, o in enumerate(carriers(g)):
                 for k, v in (o.get('Files') or {}).items():
                     m = KEY.match(norm(k))
                     if m and norm(v) in self.part_names:
-                        title = o.get('Name') or (g['Name'] and f"{g['Name']} {i + 1}") or txt('Single model'); self.options.setdefault(m[2].lower(), []).append(dict(title=title, group=g, option=o, entry_path=norm(k), file_path=self.part_names[norm(v)], eq=m[1].lower()))
+                        title = o.get('Name') or (g['Name'] and f"{g['Name']} {i + 1}") or txt('Single model'); every.setdefault(m[2], {}).setdefault(m[3].lower(), []).append(dict(title=title, group=g, option=o, entry_path=norm(k), file_path=self.part_names[norm(v)], eq=m[1].lower()))
+        self.races = [c for c in bodies.RACES if c in every]; self.race = race if race in every else self._usual_race(); self.options = every.get(self.race, {})
         if 'ear' in self.options and any(self._on_the_head(o) for o in self.options['ear']): del self.options['ear']; self.notice.append(txt('The earrings in this pack are not converted.'))       # the bodies have no head to follow
-        if not self.options: raise ValueError(txt('This pack contains no clothing for the female races other than Lalafell. Bodyweave only converts that kind of clothing.'))
+        if not self.options: raise ValueError(txt('This pack contains no clothing, or only clothing for Lalafell. Bodyweave does not convert it.'))
 
         self._complete()
+
+    def _usual_race(self):
+        """The women first, unless the name of the mod speaks of a body for men."""
+        t = self._names(); man = next((c for c in self.races if c != known_bodies.WOMAN and family_of(t, c)), None); return man if man and not family_of(t) else next(iter(self.races), known_bodies.WOMAN)
+    def _names(self): return self.title + ' ' + self.pack_path.name + ' ' + (self.internal or '')
 
     def _complete(self):
         """Some packs only contain 3D models and rely on the textures of another pack. Without its materials a garment is invisible in game:
@@ -115,6 +124,9 @@ class Pack:
         try: ms, _ = mdl.read(self.raw_model(o))
         except Exception: return True
         ms = [m for m in ms if m.vc]; return not ms or sum(m.weights([b for b in m.bones if re.match(r'j_(kao|mimi|f_|kami)|n_ear|j_ex_h', b)]).sum() for m in ms) > .5 * sum(m.vc for m in ms)
+    def for_highlander(self, o):
+        """Did the author make this garment for Highlander men too? The game has a model of its own for them: without one in the pack, they would wear the original garment of the game."""
+        c = known_bodies.HIGH.get(self.race); return bool(c) and any(re.sub(r'c\d{4}(?=[ea]\d{4}_\w{3}\.mdl$)', 'c' + c, o['entry_path']) == norm(k) for x in [self.problem] + [x for g in self.groups for x in carriers(g)] for k in x.get('Files') or {})
     def with_top(self, place, i):
         """The jewel shipped in the same option as top i (a jacket made for that body), if any."""
         return next((j for j, o in enumerate(self.options[place]) if o['option'] is self.options['top'][i]['option']), None)
@@ -139,7 +151,9 @@ class Pack:
         if g.get('Type') != 'Single' or len(same) != 1 or any(norm(k) == o['entry_path'] for k in (self.problem.get('Files') or {})): return None
         return next((x for x in g['Options'] if not any(x.get(k) for k in ('Files', 'FileSwaps', 'Manipulations'))), None)
     def region_of(self):
-        t = (self.title + ' ' + self.pack_path.name + ' ' + (self.internal or '')).lower(); return next((f for f, m in (('Rue+', 'rue'), ('YAB+', 'yab'), ('Tre+', 'tre+'), ('Bibo+', 'bibo')) if m in t), None)
+        t = self._names().lower()
+        if self.race != known_bodies.WOMAN: return family_of(re.sub(r'\barch\b', '', t), self.race)       # “arch” is also a word of its own in the names of outfits
+        return next((f for f, m in (('Rue+', 'rue'), ('YAB+', 'yab'), ('Tre+', 'tre+'), ('Bibo+', 'bibo')) if m in t), None)
     def garments(self, place):
         """One number per variant: the same number is the same garment made for another body, another number is a different garment
         (jacket only, jacket and top...). The most complete garment is number 0."""
@@ -155,14 +169,14 @@ class Pack:
     def suggest(self, place):
         """Suggested variant: the most complete garment, then the most promising top, then medium size, short nails, no muscles, preferably the body of the pack."""
         c = self.options[place]; full = [i for i, g in enumerate(self.garments(place)) if g == 0]
-        if place == 'top': k = bodies.installed(); return min(full, key=lambda i: top_rank(c[i], k))
+        if place == 'top' and self.race == known_bodies.WOMAN: k = bodies.installed(); return min(full, key=lambda i: top_rank(c[i], k))
         if place in JEWELS and 'top' in self.options and (j := self.with_top(place, self.suggest('top'))) is not None: return j
-        family = (self.region_of() or 'rue').rstrip('+').lower()
+        family = (self.region_of() or known_bodies.base_of(self.race).replace('Bibo+', 'rue')).rstrip('+').lower()
         def score(o):
             n = ' ' + o['title'].lower() + ' '; v = 0
             if place == 'dwn': v -= 3 * bool(re.search(r'w\.?c|medium', n)); v += 2 * ('small butt' in n)
             if place == 'glv': v -= 3 * ('short' in n)
-            return v + 4 * ('buff' in n) + 3 * ('yiggle' in n or 'lava' in n or 'bimbo' in n) - 2 * (family in n)
+            v += 5 * bool(self.race != known_bodies.WOMAN and re.search(r'erect|flaccid|lewd|\bgen\b|nude', n)); return v + 4 * ('buff' in n) + 3 * ('yiggle' in n or 'lava' in n or 'bimbo' in n) - 2 * (family in n)
         return min(full, key=lambda i: score(c[i]))
     def same_top(self, i, most=4):
         """The same top made for other bodies or sizes, most promising first. Variant i is always included."""
@@ -171,23 +185,29 @@ class Pack:
             if len(r) < most and c[j]['eq'] == c[i]['eq'] and G[j] == G[i] and _style(c[j]) == _style(c[i]) and (h := self.fingerprint('top', j)) not in seen: seen.add(h); r.append(j)
         return sorted(r, key=lambda j: top_rank(c[j], k))
 
-    def write_data(self, dest, choice, models, version, body='', details='', name_suffix=''):
-        """models: {place: {shape: bytes}}. choice: {place: index}. Never replaces an existing file."""
+    def write_data(self, dest, choice, models, version, body='', details='', name_suffix='', high=None, target=None):
+        """models: {place: {shape: bytes}}. high: {id(bytes): the same garment for Highlander men}, where the author made one. choice: {place: index}. Never replaces an existing file."""
         dest = Path(dest)
         if dest.exists(): raise FileExistsError(txt('This file already exists. Choose another name: Bodyweave never overwrites a pack.'))
-        grabbed = [self.options[p][i] for p, i in choice.items()]; resources = {}
+        target = target or self.race
+        crossing = target != self.race
+        grabbed = [self.options[p][i] for p, i in choice.items()]; resources = {}; gender, wearers = CHILDREN[target]; children = re.compile(rf"c({'|'.join(wearers)})(?=[ea]\d{{4}}_\w{{3}}\.mdl$)"); mine = lambda k: bool((m := KEY.match(k)) and m[2] == self.race); high = high or {}
         slot = lambda k: (m := re.search(r'c\d{4}([ea]\d{4})_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', norm(k))) and (m[1], m[2])
         done = {(o['eq'], p): o for p, o in zip(choice, grabbed)}; every = {(o['eq'], p) for p, l in self.options.items() for o in l}
         def ours(k):
-            """Model of a converted garment, or of a garment the user left out, for a race that wears the common female one. Male and Lalafell models are kept."""
-            return slot(k) in every and bool(KEY.match(norm(k)) or RACES.search(norm(k)))
+            """Model of a converted garment, or of a garment the user left out, for a race that wears this common one. The models of the other bodies and of the Lalafell are kept."""
+            if crossing: return slot(k) in done and bool((match := KEY.match(norm(k))) and match[2] == target or children.search(norm(k)))
+            return slot(k) in every and bool(mine(norm(k)) or children.search(norm(k)))
         def shared(o):
-            """Other female races for which the author uses the very same model."""
-            return [k for k, v in (o['option'].get('Files') or {}).items() if RACES.search(norm(k)) and slot(k) == slot(o['entry_path']) and self.part_names.get(norm(v)) == o['file_path']]
-        same = {m[1] for o in grabbed for k in shared(o) if (m := RACES.search(norm(k)))}
+            """Other races for which the author uses the very same model."""
+            if crossing: return []
+            return [k for k, v in (o['option'].get('Files') or {}).items() if (m := children.search(norm(k))) and m[1] not in known_bodies.HIGH.values() and slot(k) == slot(o['entry_path']) and self.part_names.get(norm(v)) == o['file_path']]
+        same = {m[1] for o in grabbed for k in shared(o) if (m := children.search(norm(k)))} | ({known_bodies.HIGH[target]} if high else set())
         def alone(d):
-            """Rule that announces a model of its own for another female race: that model is gone, the race goes back to the common female one."""
-            race = next((n for n, r in FEMALE.items() if r == d.get('Race')), None) if d.get('Gender') == 'Female' else None
+            """Rule that announces a model of its own for another race: that model is gone, the race goes back to the common one."""
+            if crossing:
+                return d.get('Gender') == gender and d.get('Race') in recipients and any(int(e[1:]) == int(d.get('SetId') or 0) and SLOTS[p] == d.get('Slot') for e, p in done)
+            race = next((n for n, r in wearers.items() if r == d.get('Race')), None) if d.get('Gender') == gender else None
             return race is not None and race not in same and any(int(e[1:]) == int(d.get('SetId') or 0) and SLOTS[p] == d.get('Slot') for e, p in every)
         def clean(o):
             o = copy.deepcopy(o); fi = {}
@@ -197,13 +217,15 @@ class Pack:
                 if n in self.part_names and '..' not in n.split('/'): resources[self.part_names[n]] = 1; fi[k] = v
             o['Files'] = fi; o['FileSwaps'] = {k: v for k, v in (o.get('FileSwaps') or {}).items() if not ours(k)}
             o['Manipulations'] = [m for m in o.get('Manipulations') or [] if not (m.get('Type') == 'Eqdp' and alone(m.get('Manipulation') or {}))]; return o
+        parent = 'Roegadyn' if target == known_bodies.GIANT else 'Midlander'
+        recipients = [parent, *wearers.values()]
         base = clean(self.problem); groups = []; merge_into = lambda a, b: (a['Files'].update(b['Files']), a['FileSwaps'].update(b['FileSwaps']), a['Manipulations'].extend(b['Manipulations']))
         optional = {}; taken = [o['group'] for o in grabbed]       # garments that can still be switched off in Penumbra, as in the original
         for p, o in zip(choice, grabbed):
             off = self.empty_option(o)
             if off is not None and sum(g is o['group'] for g in taken) == 1: optional[p] = (o['group'], clean(off), clean(o['option']))
         for g in self.groups:
-            t = g.get('Type'); port = carriers(g); has_model = [any(KEY.match(norm(k)) for k in (o.get('Files') or {})) for o in port]
+            t = g.get('Type'); port = carriers(g); has_model = [any(mine(norm(k)) for k in (o.get('Files') or {})) for o in port]
             if any(g is x[0] for x in optional.values()): continue
             if any(has_model) and t in ('Single', 'Combining'):
                 for o in port:
@@ -220,10 +242,20 @@ class Pack:
                 for place, var in models.items():
                     o = self.options[place][choice[place]]; group, off, on = optional.get(place, (None, None, None)); variants = []
                     names = {}; several = len(var) > 1
+                    if crossing:
+                        bits = dict(top=8, glv=32, dwn=128, sho=512, ear=2, nek=8, wrs=32, rir=128, ril=512)
+                        holder = on if group is not None else base
+                        for name in recipients:
+                            own = name == parent or (name == 'Highlander' and target == known_bodies.MAN and place == 'top' and high)
+                            holder['Manipulations'].append(dict(Type='Eqdp', Manipulation=dict(Entry=bits[place] if own else 0, Gender=gender, Race=name, SetId=int(o['eq'][1:]), Slot=SLOTS[place])))
                     for shape_name in menu_order(var):
                         b = var[shape_name]; n = names.get(id(b))
                         if n is None: n = names[id(b)] = f'bodyweave/{place}_{re.sub(r"""[\\/:*?"<>|]+""", "_", shape_name)}.mdl'; z.writestr(n, b)       # sizes that share a model share the file
-                        fi = {q: n.replace('/', '\\') for q in (o['entry_path'], *shared(o))}
+                        path = o['entry_path'].replace('c' + self.race, 'c' + target)
+                        fi = {q: n.replace('/', '\\') for q in (path, *shared(o))}
+                        if h := high.get(id(b)):
+                            q = n[:-4] + '_highlander.mdl'; fi[re.sub(r'c\d{4}(?=[ea]\d{4}_\w{3}\.mdl$)', 'c' + known_bodies.HIGH[target], o['entry_path'])] = q.replace('/', '\\')
+                            if q not in z.namelist(): z.writestr(q, h)
                         if group is not None: v = copy.deepcopy(on); v['Name'] = str(shape_name) if several else o['title']; v['Files'].update(fi); variants.append(v)
                         elif not several: base['Files'].update(fi)
                         else: single.append((chest_of(shape_name), legs_of(shape_name), fi))

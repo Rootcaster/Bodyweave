@@ -6,7 +6,7 @@
 
 [Website](https://rootcaster.github.io/Bodyweave/) · [Download](https://github.com/Rootcaster/Bodyweave/releases)
 
-Bodyweave moves Final Fantasy XIV outfits **from one female body to another**: Bibo+, Rue+, YAB+, Tre+, LavaBod+ and many rarer ones. It works for every race that uses these bodies, so all of them except Lalafell. It reads a Penumbra pack (`.pmp`), fits the outfit to the body you choose, and creates a new pack. You do not need Blender or any 3D knowledge.
+Bodyweave moves Final Fantasy XIV outfits **from one body to another**. For women: Bibo+, Rue+, YAB+, Tre+, LavaBod+ and many rarer ones. For men: TBSE, TBSE-X, TBSE-Q, Bara and others. For Roegadyn and Hrothgar men: the shapes of HR3. It works for every race except Lalafell. It reads a Penumbra pack (`.pmp`), fits the outfit to the body you choose, and creates a new pack. You do not need Blender or any 3D knowledge.
 
 > [!WARNING]
 > **Still in development.** Expect defects, and look at the result in motion before using it.
@@ -25,7 +25,7 @@ Bodyweave contains no body, no mod and no game file.
 
 ## The bodies
 
-The **Bodies** page lists 51 female bodies with a coloured dot:
+The **Bodies** page lists 62 bodies with a coloured dot:
 
 | Dot | Meaning |
 |---|---|
@@ -65,7 +65,7 @@ Everything runs on your computer. None of your files leave it. Once a day, Bodyw
 
 ## Limits
 
-- Female bodies only. Male bodies and Lalafell are not covered.
+- Choose any installed target body except Lalafell. Check the fit in game when switching between body types.
 - Earrings are not converted. Necklaces, bracelets and rings are.
 - The preview can play some of the game’s animations, but long fabrics do not swing there. Check the result in game too.
 - Under a large chest, fabric may look a little tighter than in a version made by hand. Very layered outfits often need corrections.

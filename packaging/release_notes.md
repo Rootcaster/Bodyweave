@@ -1,34 +1,37 @@
-# Patch notes · 0.2.0
+# Patch notes · 0.3.0
 
 ## English
 
 **Still in development: expect defects.** If an outfit converts badly, [send me the link to the mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
 
-- **Duplicate a project.** In “My projects”, “Duplicate” makes a second project with the same corrections and the name you want. Try something else on it: the first one does not change.
-- **New tool: Restore Brush.** A correction went too far in one place? Rub it with the mouse: that spot goes back to the converted shape, and the other corrections stay.
-- **Textures in the 3D view**: an option enabled in the mod now wins over the files that are always there, as in Penumbra. The textures taken from the game are also found when the game folder is not saved in the settings.
-- **Shorter version numbers**: 0.2.0 comes after 0.1.0-alpha.13.
-- **Good to know**: an older version refuses to open an outfit corrected with the Restore Brush. A copy of the former file is kept in the `projects/before` folder of the program’s data. An outfit you already converted may be computed again once when you open it; your corrections stay.
+- **Men, too.** Bodyweave now converts outfits made for men, from one body to another: TBSE, TBSE-X, TBSE-X ALT, TBSE-Q and Bara. TBSE-Z, TBSE-W, Slim, Chonk and Arch are recognised as soon as they are installed.
+- **Roegadyn and Hrothgar men**: outfits move between the shapes of HR3 (Medium, Beefy, Chubby).
+- **Highlander men** keep a top of their own when the author made one.
+- **A mod for several people?** Choose the source outfit and target body independently, including TBSE to HR3. Lalafell are excluded.
+- **Bodies page**: a menu shows only the bodies for women, for men, or for Roegadyn and Hrothgar.
+- **Good to know**: your installed bodies are read again once when you first open this version.
 
 ## Français
 
 **Toujours en développement : attends-toi à des défauts.** Si une tenue se convertit mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
 
-- **Duplique un projet.** Dans « Mes projets », « Dupliquer » crée un second projet avec les mêmes corrections et le nom de ton choix. Essaie autre chose dessus : le premier ne change pas.
-- **Nouvel outil : Pinceau de retour.** Une correction est allée trop loin à un endroit ? Frotte-le avec la souris : cet endroit revient à la forme convertie, et les autres corrections restent.
-- **Textures dans la vue 3D** : une option activée dans le mod passe maintenant avant les fichiers toujours présents, comme dans Penumbra. Les textures prises dans le jeu sont aussi trouvées quand le dossier du jeu n’est pas enregistré dans les réglages.
-- **Numéros de version plus courts** : 0.2.0 vient après 0.1.0-alpha.13.
-- **À savoir** : une version plus ancienne refuse d’ouvrir une tenue corrigée avec le pinceau de retour. Une copie de l’ancien fichier reste dans le dossier `projects/before` des données du programme. Une tenue déjà convertie peut être recalculée une fois à l’ouverture ; tes corrections restent.
+- **Les hommes aussi.** Bodyweave convertit maintenant les tenues masculines d’un corps à un autre : TBSE, TBSE-X, TBSE-X ALT, TBSE-Q et Bara. TBSE-Z, TBSE-W, Slim, Chonk et Arch sont reconnus dès qu’ils sont installés.
+- **Roegadyns et Hrothgars masculins** : les tenues passent d’une carrure de HR3 à une autre (Medium, Beefy, Chubby).
+- **Les Hyurgoths** gardent un haut à eux quand l’auteur en a fait un.
+- **Un mod pour plusieurs personnages ?** Choisis séparément la tenue de départ et le corps d’arrivée, y compris de TBSE vers HR3. Les Lalafells restent exclus.
+- **Page Corps** : un menu n’affiche que les corps féminins, masculins, ou de Roegadyns et de Hrothgars.
+- **À savoir** : tes corps installés sont relus une fois à la première ouverture de cette version.
 
 ## Deutsch
 
 **Weiterhin in Entwicklung: Rechne mit Fehlern.** Wenn sich ein Outfit schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml).
 
-- **Projekt duplizieren.** Unter „Meine Projekte“ erstellt „Duplizieren“ ein zweites Projekt mit denselben Korrekturen und einem Namen deiner Wahl. Probiere dort etwas anderes aus: Das erste bleibt unverändert.
-- **Neues Werkzeug: Rückkehrpinsel.** Eine Korrektur ging an einer Stelle zu weit? Reibe mit der Maus darüber: Diese Stelle kehrt zur konvertierten Form zurück, die anderen Korrekturen bleiben.
-- **Texturen in der 3D-Ansicht**: Eine im Mod aktivierte Option hat jetzt Vorrang vor den immer vorhandenen Dateien, wie in Penumbra. Auch Texturen aus dem Spiel werden gefunden, wenn der Spielordner nicht in den Einstellungen gespeichert ist.
-- **Kürzere Versionsnummern**: 0.2.0 folgt auf 0.1.0-alpha.13.
-- **Gut zu wissen**: Eine ältere Version öffnet kein Outfit, das mit dem Rückkehrpinsel korrigiert wurde. Eine Kopie der früheren Datei bleibt im Ordner `projects/before` in den Daten des Programms. Ein bereits umgewandeltes Outfit wird beim Öffnen eventuell einmal neu berechnet; deine Korrekturen bleiben erhalten.
+- **Jetzt auch Männer.** Bodyweave passt nun auch Männer-Outfits von einem Körper auf einen anderen an: TBSE, TBSE-X, TBSE-X ALT, TBSE-Q und Bara. TBSE-Z, TBSE-W, Slim, Chonk und Arch werden erkannt, sobald sie installiert sind.
+- **Männliche Roegadyn und Hrothgar**: Outfits wechseln zwischen den Formen von HR3 (Medium, Beefy, Chubby).
+- **Männliche Hochländer** behalten ein eigenes Oberteil, wenn der Autor eines erstellt hat.
+- **Ein Mod für mehrere?** Wähle Ausgangskleidung und Zielkörper unabhängig voneinander, auch von TBSE zu HR3. Lalafell sind ausgeschlossen.
+- **Seite Körper**: Ein Menü zeigt nur die Körper für Frauen, für Männer oder für Roegadyn und Hrothgar.
+- **Gut zu wissen**: Deine installierten Körper werden beim ersten Öffnen dieser Version einmal neu gelesen.
 
 ## Download
 

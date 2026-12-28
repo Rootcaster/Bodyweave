@@ -6,7 +6,7 @@
 
 [Website](https://rootcaster.github.io/Bodyweave/) · [Herunterladen](https://github.com/Rootcaster/Bodyweave/releases)
 
-Bodyweave überträgt Final-Fantasy-XIV-Outfits **von einem weiblichen Körper auf einen anderen**: Bibo+, Rue+, YAB+, Tre+, LavaBod+ und viele seltenere. Es funktioniert für alle Völker, die diese Körper verwenden, also für alle außer Lalafell. Es liest ein Penumbra-Paket (`.pmp`), passt das Outfit an den gewählten Körper an und erstellt ein neues Paket. Blender oder 3D-Kenntnisse sind nicht nötig.
+Bodyweave überträgt Final-Fantasy-XIV-Outfits **von einem Körper auf einen anderen**. Für Frauen: Bibo+, Rue+, YAB+, Tre+, LavaBod+ und viele seltenere. Für Männer: TBSE, TBSE-X, TBSE-Q, Bara und andere. Für männliche Roegadyn und Hrothgar: die Formen von HR3. Es funktioniert für alle Völker außer Lalafell. Es liest ein Penumbra-Paket (`.pmp`), passt das Outfit an den gewählten Körper an und erstellt ein neues Paket. Blender oder 3D-Kenntnisse sind nicht nötig.
 
 > [!WARNING]
 > **Noch in Entwicklung.** Rechne mit Fehlern und sieh dir das Ergebnis in Bewegung an, bevor du es verwendest.
@@ -25,7 +25,7 @@ Bodyweave enthält keine Körper, keine Mods und keine Spieldateien.
 
 ## Die Körper
 
-Die Seite **Körper** listet 51 weibliche Körper mit einem farbigen Punkt auf:
+Die Seite **Körper** listet 62 Körper mit einem farbigen Punkt auf:
 
 | Punkt | Bedeutung |
 |---|---|
@@ -65,7 +65,7 @@ Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am 
 
 ## Grenzen
 
-- Nur weibliche Körper. Männliche Körper und Lalafell werden nicht unterstützt.
+- Du kannst jeden installierten Körper außer Lalafell wählen. Prüfe die Passform beim Wechsel zwischen Körperarten im Spiel.
 - Ohrringe werden nicht umgewandelt. Halsketten, Armbänder und Ringe schon.
 - Die Vorschau kann einige Animationen des Spiels abspielen, lange Stoffe schwingen dort aber nicht mit. Prüfe das Ergebnis auch im Spiel.
 - Unter einer großen Brust kann der Stoff etwas enger wirken als in einer von Hand gemachten Version. Outfits mit vielen Schichten brauchen oft Korrekturen.

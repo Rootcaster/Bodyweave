@@ -6,6 +6,20 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- Bodies for men: TBSE, TBSE-X, TBSE-X ALT, TBSE-Q, Bara, and TBSE-Z, TBSE-W, Slim, Chonk and Arch when they are installed.
+- Independent source and target selection across installed bodies, except Lalafell.
+- HR3, for Roegadyn and Hrothgar men.
+- A model of its own for Highlander men, for the garments whose author made one.
+- “Clothes for”, when a mod holds clothes for women, men, or Roegadyn and Hrothgar men; the same choice on the Bodies page.
+
+### Changed
+
+- The installed bodies are read again once, to find those of the men.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added
@@ -156,7 +170,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 - First version: outfits from one female body to another, for every race but Lalafell.
 
-[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.2.0
 [0.1.0-alpha.13]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.1.0-alpha.13
 [0.1.0-alpha.12]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.1.0-alpha.12

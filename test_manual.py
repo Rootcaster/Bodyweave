@@ -85,15 +85,17 @@ class ManualTools(unittest.TestCase):
     def test_manual_top_selection(self):
         from bodyweave import interface as ui
         def offers(place, family): return [dict(title=t) for t in ('Medium', 'Large')]
-        cat = SimpleNamespace(families=lambda: ['Rue+'], known=lambda: ['Rue+'], offers=offers, usual=lambda place, family, chest=None: offers(place, family)[0])
+        cat = SimpleNamespace(race=lambda family: ui.known_bodies.WOMAN, families=lambda race=None: ['Rue+'] if race else ['Rue+', 'HR3'], known=lambda: ['Rue+'], offers=offers, usual=lambda place, family, chest=None: offers(place, family)[0])
         kept = {}
         for p in (patch.object(ui.bodies, 'Catalogue', lambda: cat), patch.object(ui.config, 'read_data', lambda: dict(kept)), patch.object(ui.config, 'write_data', lambda **k: kept.update(k))): p.start(); self.addCleanup(p.stop)
         app = ui.QApplication.instance() or ui.application()
         w = ui.MainWindow()
-        pack = SimpleNamespace(title='Test', notice=[], inside=[], pack_path='test.pmp',
+        pack = SimpleNamespace(race=ui.known_bodies.WOMAN, races=[ui.known_bodies.WOMAN], title='Test', notice=[], inside=[], pack_path='test.pmp',
                                internal=None, options={'top':[{'title':'A'},{'title':'B'}]},
                                suggest=lambda pl:0, garments=lambda pl:[0,0])
         w.show_choices(pack)
+        self.assertGreaterEqual(w.c_family.findData('HR3'), 0)
+        self.assertEqual(kept['target_by_race'][pack.race], 'Rue+')
         self.assertFalse(hasattr(w, 'b_best'))
         self.assertEqual(w._chosen()[0], {'top':0})
         w.combos['top'].setCurrentIndex(1)
@@ -105,8 +107,8 @@ class ManualTools(unittest.TestCase):
         self.assertTrue(w.convert_action.isEnabled())
         self.assertEqual([t for t, c in w.c_legs.items() if c.isChecked()], ['Medium'])
         w.c_legs['Large'].setChecked(True)
-        with patch.object(ui.project, 'goal_for', lambda family, chests, legs, **k: (chests, legs)):
-            self.assertEqual(w.goal(), (['Medium'], ['Medium', 'Large']))
+        with patch.object(ui.project, 'goal_for', lambda family, chests, legs, **k: dict(top=chests, dwn=legs)):
+            self.assertEqual(w.goal(), dict(top=['Medium'], dwn=['Medium', 'Large'], source_race=pack.race))
         self.assertEqual(kept['targets']['Rue+']['dwn'], ['Medium', 'Large'])
         for box in w.c_legs.values():
             box.setChecked(False)

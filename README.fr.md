@@ -6,7 +6,7 @@
 
 [Site](https://rootcaster.github.io/Bodyweave/) · [Télécharger](https://github.com/Rootcaster/Bodyweave/releases)
 
-Bodyweave fait passer les tenues de Final Fantasy XIV **d’un corps féminin à un autre** : Bibo+, Rue+, YAB+, Tre+, LavaBod+ et beaucoup d’autres plus rares. Il fonctionne pour toutes les races qui utilisent ces corps, donc toutes sauf les Lalafells. Il lit un pack Penumbra (`.pmp`), ajuste la tenue au corps que tu choisis et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
+Bodyweave fait passer les tenues de Final Fantasy XIV **d’un corps à un autre**. Pour les femmes : Bibo+, Rue+, YAB+, Tre+, LavaBod+ et beaucoup d’autres plus rares. Pour les hommes : TBSE, TBSE-X, TBSE-Q, Bara et d’autres. Pour les Roegadyns et Hrothgars masculins : les carrures de HR3. Il fonctionne pour toutes les races sauf les Lalafells. Il lit un pack Penumbra (`.pmp`), ajuste la tenue au corps que tu choisis et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
 
 > [!WARNING]
 > **Encore en développement.** Attends-toi à des défauts, et regarde le résultat en mouvement avant de l’utiliser.
@@ -25,7 +25,7 @@ Bodyweave ne contient aucun corps, aucun mod et aucun fichier du jeu.
 
 ## Les corps
 
-La page **Corps** liste 51 corps féminins avec une pastille :
+La page **Corps** liste 62 corps avec une pastille :
 
 | Pastille | Signification |
 |---|---|
@@ -65,7 +65,7 @@ Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois pa
 
 ## Limites
 
-- Corps féminins uniquement. Les corps masculins et les Lalafells ne sont pas pris en charge.
+- Tu peux choisir n’importe quel corps installé hors Lalafells. Vérifie la coupe en jeu si tu changes de morphologie.
 - Les boucles d’oreilles ne sont pas converties. Les colliers, bracelets et bagues le sont.
 - L’aperçu peut jouer des animations du jeu, mais les tissus longs n’y balancent pas. Vérifie aussi le résultat en jeu.
 - Sous une forte poitrine, le tissu peut être un peu plus moulant que dans une version faite à la main. Les tenues à nombreuses couches demandent souvent des retouches.

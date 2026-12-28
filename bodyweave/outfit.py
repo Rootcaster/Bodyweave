@@ -1,7 +1,7 @@
 """An outfit: named parts, automatic fitting to the target body and rebuilding of the models."""
 import re
 import numpy as np
-from . import bodies, geo, mdl, trims
+from . import bodies, geo, known_bodies, mdl, trims
 from .bodies import JEWELS, PLACES
 from .language import txt
 SKIN = re.compile(r'b0001_', re.I)
@@ -9,7 +9,12 @@ KEYWORDS = [('panty|pantie|thong|brief|undies|underwear', 'Panties'), ('noxskirt
 DEFAULT_NAMES = dict(top='Top', dwn='Lower body', glv='Gloves', sho='Shoes', ear='Earrings', nek='Necklace', wrs='Bracelets', ril='Left ring', rir='Right ring')
 
 
+CHEST = {known_bodies.WOMAN: (1.0, 1.32, 1.14, 1.03), known_bodies.MAN: (1.08, 1.42, 1.22, 1.11), known_bodies.GIANT: (1.36, 1.90, 1.56, 1.40)}       # fabric stretched over the chest: lowest and highest point (m), height that it reaches at least, height from which it counts
+FOOT = {known_bodies.GIANT: 1.35}       # size of the foot compared with the others
 PRESSED = .0006       # metres between two layers pressed together
+
+
+COARSE = .03       # length of the edges (m) from which a fabric has too few points to follow the skin
 
 
 class Shape(str):
@@ -52,8 +57,9 @@ def rename_part(part_list):
 
 class Outfit:
     """Everything that depends on the pack, the chosen variants and the target body, before any edit. goal: dict(top={name shown: piece}, dwn=piece, glv=piece, sho=piece), pieces taken from bodies.Catalogue."""
+    race = known_bodies.WOMAN       # whose clothes these are
     def __init__(self, pack, choice, goal, say=lambda x: None):
-        self.pack, self.choice, self.goal = pack, dict(choice), goal; self.part_list = []; self.skins = {}; self.raw_models = {}; cat = bodies.Catalogue(); family = pack.region_of()
+        self.pack, self.choice, self.goal = pack, dict(choice), goal; self.race = pack.race; self.part_list = []; self.skins = {}; self.raw_models = {}; cat = bodies.Catalogue(); family = pack.region_of()
         for pl in PLACES + JEWELS:
             if pl not in self.choice: continue
             b = pack.raw_model(pack.options[pl][self.choice[pl]]); ms, info = mdl.read(b); self.raw_models[pl] = (ms, info); self.skins[pl] = bodies.read_skin(b)
@@ -65,7 +71,7 @@ class Outfit:
         if not self.part_list: raise ValueError(txt('These variants contain no fabric to convert.'))
         rename_part(self.part_list); self.bodies = {}; notes = []; ks = [p for p in self.skins.values() if p is not None]; every = dict(bodies.merge(ks), layout=ks[0]['layout']) if ks and len({p['layout'] for p in ks}) == 1 else None
         for pl in PLACES:
-            skin = self._skin_for(pl, every); f, e = cat.choose(pl, skin, family, self._hint(pl)); self.bodies[pl] = f
+            skin = self._skin_for(pl, every); f, e = cat.choose(pl, skin, family, self._hint(pl), self.race); self.bodies[pl] = f
             if pl == 'top' and (family is None or e is not None and e < .0005): family = f['family']
             if e is not None: notes.append((pl, cat.title(f), e))
         self.recognised = notes; self.cat = cat; src = [cat.read_data(self.bodies[p]) for p in PLACES]; self.learned = set()
@@ -77,14 +83,20 @@ class Outfit:
                 d, ok = bodies.shift(src[i], skin, src[i]['UV'], src[i]['P'])
                 ok &= ~self._sunk(pl, src[i], d)
                 if ok.mean() > .2: src[i] = {k: v for k, v in src[i].items() if k[0] != '_'} | dict(P=self._behind(pl, src[i], src[i]['P'] + bodies.spread(src[i], d, ok), ok)); self.learned.add(pl)
-        self.base_name = ', '.join(dict.fromkeys(txt('unknown body') if pl in self.learned else n for pl, n, _ in notes)) or txt('{body} (assumed)', body=family or cat.families()[0]); say(txt('Body recognised: {bodies}', bodies=self.base_name)); self.pieces = src
+        self.base_name = ', '.join(dict.fromkeys(txt('unknown body') if pl in self.learned else n for pl, n, _ in notes)) or txt('{body} (assumed)', body=family or known_bodies.base_of(self.race)); say(txt('Body recognised: {bodies}', bodies=self.base_name)); self.pieces = src
         self.src = bodies.merge(src); self.src_view = bodies.merge([self.skins[pl] if pl in self.choice else c for c, pl in zip(src, PLACES) if not (pl in self.choice and self.skins.get(pl) is None)] or src)       # displayed as the original: the skin of the mod itself, the reference body would poke through its fabric
         self.Ssrc = geo.Surface(self.src['P'], self.src['T'], bodies.neighbour_regions(bodies.regions(self.src['W'], self.src['bone_names']))); self.placeholders = {}; self.targets = {}; self.goals = {}; self.J = {}; self.legs_like = {}; self.say = say; self.tick = getattr(say, 'tick', lambda: None)       # tick: lets the user cancel
         self.Y = np.concatenate([p.Y for p in self.part_list]); self.tr = {}; n = 0
         for p in self.part_list: self.tr[p.id] = slice(n, n + len(p.Y)); n += len(p.Y)
         self.G = np.concatenate([p.G for p in self.part_list]); self.e, self.d, _ = self.Ssrc.signed_distance(self.Y, lambda a, b: (self.G[a] * self.Ssrc.G[b]).sum(1) > .15)
-        self.keeps_skin = len({x['layout'] for x in (*ks, *self.pieces, *self.goal_pieces(self.first_shape()))}) == 1       # the skin made by the author can be moved to the new body when all share one texture layout; otherwise the skin of the new body replaces it
+        self.destination = bodies.race_of(goal['sho'])
+        self.keeps_skin = self.destination == self.race and len({x['layout'] for x in (*ks, *self.pieces, *self.goal_pieces(self.first_shape()))}) == 1       # the skin made by the author can be moved to the new body when all share one texture layout; otherwise the skin of the new body replaces it
         if not self.keeps_skin: self._mod_skin()
+        if self.destination != self.race:
+            # The source mod may have cut away skin below tight fabric.
+            # That cut does not exist on the replacement body.
+            covered = (self.d < .035) & (self.e > -.025) & (self.e < .0008)
+            self.e[covered] = .0008
         self._order_layers()
 
     def _fabric(self, place):
@@ -129,7 +141,7 @@ class Outfit:
             for i, pl in enumerate(PLACES):       # already the right body here
                 if pl not in self.learned and self.piece(pl, shape_name)['file'] == self.bodies[pl]['file']: r[i] = self.pieces[i]
             if self.pose and r[3] is not self.pieces[3]: r[3] = self._with_toes(self._arched(r[3]))
-            self.goals[shape_name] = self._hidden_ends(r)
+            self.goals[shape_name] = self._hidden_ends(r) if self.destination == self.race else r
         return self.goals[shape_name]
 
     def _hint(self, place):
@@ -141,12 +153,12 @@ class Outfit:
         """A foot inside a closed boot or a hand inside a glove is never seen: these keep the size chosen by the author, only the leg above follows the new body."""
         for i, pl in ((2, 'glv'), (3, 'sho')):
             if pl not in self.choice or r[i] is self.pieces[i]: continue
-            s = self.skins.get(pl); a, b = self.pieces[i], r[i]; end = a['P'][:, 1] < .07 if pl == 'sho' else np.ones(len(a['P']), bool)
+            s = self.skins.get(pl); a, b = self.pieces[i], r[i]; size = FOOT.get(self.race, 1.); end = a['P'][:, 1] < .07 * size if pl == 'sho' else np.ones(len(a['P']), bool)
             if s is not None and s['layout'] == a['layout'] and bodies.Flat.of(s)(a['UV'][end], a['P'][end, 0])[2].mean() > .15: continue
             if s is not None and s['layout'] != a['layout']: continue
             if pl == 'glv': r[i] = a; continue
             if a['layout'] != b['layout']: continue
-            d, ok = bodies.shift(b, a, b['UV'], b['P']); d = bodies.spread(b, d, ok); w = np.clip((.16 - b['P'][:, 1]) / .08, 0, 1); w = w * w * (3 - 2 * w); r[i] = {k: v for k, v in b.items() if k[0] != '_'} | dict(P=b['P'] + w[:, None] * d)
+            d, ok = bodies.shift(b, a, b['UV'], b['P']); d = bodies.spread(b, d, ok); w = np.clip((.16 * size - b['P'][:, 1]) / (.08 * size), 0, 1); w = w * w * (3 - 2 * w); r[i] = {k: v for k, v in b.items() if k[0] != '_'} | dict(P=b['P'] + w[:, None] * d)
         return r
 
     def _skin_for(self, place, every):
@@ -212,7 +224,7 @@ class Outfit:
         # "outwards" direction: normal of the source body, otherwise normal of the fabric
         k, _ = self.Ssrc.g.closest(self.Y[i]); b = np.where((k >= 0)[:, None], self.Ssrc.N[np.maximum(k, 0)], N[i]); direction = np.sign(e[i]); ext = direction * (S.N[j] * b).sum(1) > 0
         self.co = dict(i=i, I=S.I[j], B=S.B[j], direction=direction, ext=ext, e=np.abs(e[i]), pj=self.pid[S.I[j][:, 0]])
-        low = np.flatnonzero((self.Y[i][:, 1] < .16) & (self.co['e'] > .002)); across = np.zeros(len(i), bool)
+        low = np.flatnonzero((self.Y[i][:, 1] < .16 * FOOT.get(self.race, 1.)) & (self.co['e'] > .002)); across = np.zeros(len(i), bool)
         if len(low): q = self.co; h, _, k = self.Ssrc.signed_distance((self.Y[i[low]] + np.einsum('nk,nkc->nc', q['B'][low], self.Y[q['I'][low]])) / 2, None, True); across[low[(k >= 0) & (h < -.001)]] = True; self.co = {n: v[~across] for n, v in q.items()}       # a sole and a nail are not two layers: the toe is between them
 
         # layers pressed together, too close to be ordered one point at a time: the one with the finer mesh follows the other
@@ -252,7 +264,7 @@ class Outfit:
         return self.targets[shape_name]
 
     def field(self, shape_name):
-        if shape_name not in self.placeholders: self.placeholders[shape_name] = bodies.Field(bodies.landmarks(self.pieces, self.goal_pieces(shape_name), self.say))
+        if shape_name not in self.placeholders: self.placeholders[shape_name] = bodies.Field(bodies.landmarks(self.pieces, self.goal_pieces(shape_name), self.say, (self.race, self.destination) if self.destination != self.race else None))
         return self.placeholders[shape_name]
 
     def adjust(self, shape_name, looseness=1., margin=1., fixes=None, rounds=7):
@@ -309,13 +321,19 @@ class Outfit:
                     best = min(area[1:])       # the softest fabric among those that hide the skin about as well
                     if best < area[0]: Z = candidates[max(i for i in range(1, len(area)) if area[i] <= best + min(.05 * (area[0] - best), 1e-4))]
             X[q] = Z
-        X = self.settle_small_items(X, movable, scale); X = trims.lay(self, shape_name, X, parts=[i for i, p in enumerate(self.part_list) if movable[self.tr[p.id]].any()])
+        X = self._over_skin(X, shape_name, movable, nearby); X = self.settle_small_items(X, movable, scale); X = trims.lay(self, shape_name, X, parts=[i for i, p in enumerate(self.part_list) if movable[self.tr[p.id]].any()])
         X = self.press(X, movable)
-        return {p.id: X[self.tr[p.id]].copy() for p in self.part_list}
+        result = {p.id: X[self.tr[p.id]].copy() for p in self.part_list}
+        if self.destination != self.race:
+            from .tools import clear_skin
+            # Layer settling can push a tight panel back under the new skin.
+            ids = [p.id for p in self.part_list if movable[self.tr[p.id].start] and p.place in PLACES]
+            clear_skin(self, shape_name, result, ids, margin=.002, rounds=10)
+        return result
 
     def _bridge(self, X, movable):
         """Fabric stretched from one side of the chest to the other must stay so on a larger chest, instead of moulding each side: the hollow in the middle never gets deeper than in the original."""
-        taut = np.zeros(len(X), bool); push = np.zeros((len(X), 3)); co = self.co
+        taut = np.zeros(len(X), bool); push = np.zeros((len(X), 3)); co = self.co; bottom, top, reach, start = CHEST[self.race]
         def hollow(P, k):       # how far behind the line that joins the most forward points of the same height
             r = np.full(len(P), np.nan); y = np.floor(P[k, 1] / .01).astype(int)
             for h in np.unique(y):
@@ -328,8 +346,8 @@ class Outfit:
         for p in self.part_list:
             q = self.tr[p.id]; Y = p.Y
             if not movable[q.start] or p.rigid.all(): continue
-            k = np.flatnonzero((Y[:, 1] > 1.0) & (Y[:, 1] < 1.32) & (np.abs(Y[:, 0]) < .13) & (Y[:, 2] > 0) & (self.G[q][:, 0] > .5) & ~p.rigid[p.fabric.lab[p.fabric.w]])
-            if len(k) < 40 or Y[k, 1].max() < 1.14: continue       # a corset stops below
+            k = np.flatnonzero((Y[:, 1] > bottom) & (Y[:, 1] < top) & (np.abs(Y[:, 0]) < .13) & (Y[:, 2] > 0) & (self.G[q][:, 0] > .5) & ~p.rigid[p.fabric.lab[p.fabric.w]])
+            if len(k) < 40 or Y[k, 1].max() < reach: continue       # a corset stops below
             a = hollow(Y, k)[k]; f = p.fabric; D = X[q] - Y; d = np.zeros((len(Y), 3)); side = []
             for c in (-1, 1):       # how the fabric moves on the tip of each side, at every height
                 l = k[(Y[k, 0] * c > .03) & (Y[k, 0] * c < .1)]
@@ -337,7 +355,7 @@ class Outfit:
                 tip = l[np.argsort(-X[q][l, 2])[:max(6, len(l) // 40)]]; x = float(np.median(Y[tip, 0])); g = np.exp(-((Y[k, 1][:, None] - Y[l, 1][None]) / .009) ** 2 / 2 - ((x - Y[l, 0][None]) / .012) ** 2 / 2) + 1e-12; side.append((x, g @ D[l] / g.sum(1, keepdims=True)))
             if len(side) < 2: continue
             (x0, d0), (x1, d1) = side; t = np.clip((Y[k, 0] - x0) / (x1 - x0), 0, 1)[:, None]; more = d0 * (1 - t) + d1 * t - D[k]; inside = np.clip(np.minimum(Y[k, 0] - x0, x1 - Y[k, 0]) / .015, 0, 1)       # between the tips, the fabric follows both of them
-            d[k] = more * (np.clip((more[:, 2] - .001) / .004, 0, 1) * np.where(np.isfinite(a), np.clip(1.5 - a / .012, 0, 1), 0) * inside * np.clip((Y[k, 1] - 1.03) / .06, 0, 1))[:, None]
+            d[k] = more * (np.clip((more[:, 2] - .001) / .004, 0, 1) * np.where(np.isfinite(a), np.clip(1.5 - a / .012, 0, 1), 0) * inside * np.clip((Y[k, 1] - start) / .06, 0, 1))[:, None]
             if d[:, 2].max() < .002: continue
             e = np.sort(np.concatenate([f.w[p.T][:, [0, 1]], f.w[p.T][:, [1, 2]], f.w[p.T][:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); edge = np.zeros(f.w.max() + 1); edge[u[c == 1]] = 1       # an open edge, such as a neckline, stays on the skin
             v = f.smooth_out(f.average(d) * (1 - np.minimum(1, 1.5 * f.smooth_out(edge, 6)))[:, None], 6); push[q] = v[f.w]
@@ -365,6 +383,37 @@ class Outfit:
             A = np.zeros((n, 3, 3)); b = np.zeros((n, 3)); np.add.at(A, li[k], N[k][:, :, None] * N[k][:, None]); np.add.at(b, li[k], N[k] * (goal - r)[k][:, None]); m = np.maximum(np.bincount(li[k], minlength=n), 1)[:, None]
             V = np.linalg.solve(A / m[..., None] + .05 * np.eye(3), (b / m)[..., None])[..., 0]; V += done; V *= np.minimum(1, .003 / np.maximum(np.linalg.norm(V, axis=1), 1e-9))[:, None]; V -= done; Y = X + V[self.lab]       # never more than 3 mm: links stay attached
             better = move & (count(sides(Y)[2]) < count(bad)); X = np.where(better[self.lab][:, None], Y, X); done[better] += V[better]; r, N, bad = sides(X)
+        return X
+
+    def _over_skin(self, X, shape_name, movable, nearby):
+        """Fabric with triangles of several centimetres, as in some clothes of the game: skin comes through between their points. Each point of the skin brings forward the triangle that it goes through, then each layer does the same to the one that covers it."""
+        wide = lambda f: len(f.a) and np.median(np.linalg.norm(f.P[f.a] - f.P[f.b], axis=1)) >= COARSE; parts = []
+        for p in self.part_list: p.fabric.P = p.Y[p.fabric.rep]; movable[self.tr[p.id].start] and wide(p.fabric) and parts.append(p)
+        if not parts: return X
+        X = X.copy(); c = self.target(shape_name)[0]; N, G = geo.normals_of(c['P'], c['T'], geo.weld_vertices(c['P'])), bodies.neighbour_regions(bodies.regions(c['W'], c['bone_names']))
+        def lift(p, F, points, rounds):
+            """points: {} -> points and their normals, wanted height of each triangle met, triangles allowed for them."""
+            q = self.tr[p.id]; f = p.fabric
+            for _ in range(rounds):
+                P, n, wanted, near = points(); x = X[q]; push = np.zeros((len(x), 3))
+                for k in np.array_split(np.arange(len(P)), max(1, len(P) // 400)):
+                    z, t, w = geo.pierced(P[k], n[k], x[F], .06); need = np.where((t >= 0) & near(k, np.maximum(t, 0)), wanted(k, np.maximum(t, 0)) - z, 0); on = need > 2e-4
+                    for i in range(3):
+                        v = F[t[on], i]; d = n[k][on] * (need[on] * np.clip(2 * w[on, i], 0, 1))[:, None]; o = np.argsort(need[on]); o = o[np.linalg.norm(d[o], axis=1) > np.linalg.norm(push[v[o]], axis=1)]; push[v[o]] = d[o]
+                if not push.any(): return
+                a = np.zeros((f.n, 3)); o = np.argsort(np.linalg.norm(push, axis=1)); a[f.w[o]] = push[o]; X[q] = x + as_one_block(p, a)[f.w]
+        for p in parts:
+            q = self.tr[p.id]; s = self.skins.get(p.place); bare = np.zeros(len(p.Y), bool)       # where the author put no skin, fabric below the body was not hidden
+            if s is not None and len(s['P']): bare = ~np.isfinite(geo.Surface(s['P'], s['T']).g.closest(p.Y)[1]) | (geo.Surface(s['P'], s['T']).g.closest(p.Y)[1] > .014)
+            e = self.e[q]; F = p.T[(nearby[q][p.T] & ((e[p.T] > -.0002) | bare[p.T] & (e[p.T] > -.02))).all(1)]
+            if len(F): above = np.clip(e[F].mean(1), .002, .006); lift(p, F, lambda: (c['P'], N, lambda k, t: above[t], lambda k, t: (p.G[F[t, 0]] * G[k]).sum(1) > .15), 8)
+        B = np.array([(a, b, 4 - a - b) for a in range(5) for b in range(5 - a)]) / 4; co = self.co; first = np.array([self.tr[p.id].start for p in self.part_list]); whose = lambda i: np.searchsorted(first, i, 'right') - 1; low, high = whose(co['i']), whose(co['I'][:, 0]); side = np.where(co['ext'], 1, -1)       # the point is in front of the face, or behind
+        def samples(r, Y): x = Y[self.tr[r.id]]; F = r.T; m = geo.unit(np.cross(x[F[:, 1]] - x[F[:, 0]], x[F[:, 2]] - x[F[:, 0]])); return np.einsum('sk,nkc->nsc', B, x[F]).reshape(-1, 3), np.repeat(m, len(B), 0)
+        for p in parts:
+            for r in parts:
+                a, b = self.part_list.index(p), self.part_list.index(r); under = side[(low == a) & (high == b)].sum() - side[(low == b) & (high == a)].sum()
+                if r is p or under <= 0: continue
+                P, n = samples(r, self.Y); z0, t0, _ = zip(*(geo.pierced(P[k], n[k], p.Y[p.T], .001) for k in np.array_split(np.arange(len(P)), max(1, len(P) // 400)))); z0 = np.concatenate(z0); ok = (np.concatenate(t0) >= 0) & (z0 > 0); lift(p, p.T, lambda: (*(v[ok] for v in samples(r, X)), lambda k, t: np.clip(z0[ok][k], .0008, .003), lambda k, t: True), 6)
         return X
 
     def centres(self, X, S, allow, b, N, faces, movable):

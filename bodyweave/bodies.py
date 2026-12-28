@@ -1,4 +1,4 @@
-"""Bodies: reading, catalogue of the installed female bodies (all races but Lalafell), matching of two bodies and continuous deformation field."""
+"""Bodies: reading, catalogue of the installed bodies (all races but Lalafell), matching of two bodies and continuous deformation field."""
 import functools, hashlib, json, re, shutil, struct
 from pathlib import Path
 from zipfile import ZipFile
@@ -9,7 +9,7 @@ from .known_bodies import family_of
 from .language import txt
 PLACES = ('top', 'dwn', 'glv', 'sho'); JEWELS = ('ear', 'nek', 'wrs', 'ril', 'rir')       # jewels: many mods use these slots for a jacket, a belt or sleeves
 NAILS = re.compile(r'b0001_\w*(nail|finger|toe|claw|accent)', re.I)
-BARE = re.compile(r'b0001_(?!\w*(pube|pierc|nail|finger|toe|claw|accent|trans|bra|undies|chain|ring|hair))\w+\.mtrl$', re.I)       # the skin itself, not what a body adds to it
+BARE = re.compile(r'b0001_(?!(?:pc|h)\.)(?!\w*(pube|pierc|nail|finger|toe|claw|accent|trans|bra|undies|chain|ring|hair))\w+\.mtrl$', re.I)       # the skin itself, not what a body adds to it (pc, h: body hair of the men, a second layer with a texture of its own)
 menu_order = list
 REGIONS = ('torso', 'armL', 'armR', 'legL', 'legR', 'footL', 'footR', 'handL', 'handR') + tuple(f'{d}{c}' for c in 'LR' for d in ('oya', 'hito', 'naka', 'kusu', 'ko')) + ('skirt',)
 
@@ -93,8 +93,8 @@ def _load(f):
     with np.load(f) as d: return dict(P=d['P'].astype(float), T=d['T'].astype(int), W=d['W'].astype(float), bone_names=[str(x) for x in d['bone_names']], UV=d['UV'].astype(float), layout=str(d['layout']))
 
 
-# ---------- preparation: every female body is recognised by its contents, not by a fixed list
-MODEL = re.compile(r'^chara/equipment/e0000/model/c0201e0000_(top|dwn|glv|sho)\.mdl$')
+# ---------- preparation: every body is recognised by its contents, not by a fixed list
+MODEL = re.compile(r'^chara/equipment/e0000/model/c(0201|0101|0301|0901)e0000_(top|dwn|glv|sho)\.mdl$'); RACES = known_bodies.WOMAN, known_bodies.MAN, known_bodies.GIANT; UNDERWEAR = re.compile(r'\b(sfw|underwear|smallclothes)\b', re.I)
 FAMILIES = [k[0] for k in known_bodies.KNOWN]
 
 
@@ -117,7 +117,7 @@ class _Mod:
             for o in [g, *(g.get('Options') or []), *(g.get('Containers') or [])]:
                 n = o.get('Name') or ''
                 if (t := re.fullmatch(r'\W{2,}\s*(\w.*?)\s*\W{2,}', n)) and not o.get('Files'): part = t[1].capitalize()
-                self.models += [(m[1], part or g.get('Name') or '', n, v.replace('\\', '/')) for k, v in (o.get('Files') or {}).items() if (m := MODEL.search(k.lower().replace('\\', '/')))]
+                self.models += [(m[2], part or g.get('Name') or '', n, v.replace('\\', '/'), m[1]) for k, v in (o.get('Files') or {}).items() if (m := MODEL.search(k.lower().replace('\\', '/')))]
         self.models.sort(key=lambda x: not x[2])       # the same file with and without the name of an option: the name is kept
     def read(self, n):
         if self.z: return self.z.read(self.real[n.lower()])
@@ -132,12 +132,13 @@ def _version(path): m = re.search(r'-(\d+)\.(\d+)\.(\d+)', path.name); return tu
 def _bare(ms): return bool(skin_meshes(ms)) and all(re.search('b0001_|pierc|pube', m.mat.lower()) for m in ms if m.vc and len(m.tris))
 
 
-def read_body(mod):
-    """Pieces of the body in a mod, or [] if this mod is not a body. A body has at least one bare chest: an outfit that replaces the underwear always adds fabric. Some known bodies only change the legs."""
-    known = family_of(mod.name) not in (None, *known_bodies.BASES); proof = ('top', 'dwn') if known else ('top',); sure = known and any('body-replacement' in str(t).lower() for t in mod.meta.get('ModTags') or [])       # some have underwear on every size
-    if not any(p in proof for p, *_ in mod.models): return []
+def read_body(mod, race=known_bodies.WOMAN):
+    """Pieces of the body for this race in a mod, or [] if this mod is not one. A body has at least one bare chest: an outfit that replaces the underwear always adds fabric. Some known bodies only change the legs."""
+    men = race != known_bodies.WOMAN; known = family_of(mod.name, race) not in (None, *(() if men else known_bodies.BASES)); proof = ('top', 'dwn') if known else ('top',); sure = known and (men or any('body-replacement' in str(t).lower() for t in mod.meta.get('ModTags') or []))       # some have underwear on every size
+    if not any(p in proof for p, _, _, _, c in mod.models if c == race): return []
     seen = {}; r = []; bare = False
-    for place, group, option, n in mod.models:
+    for place, group, option, n, c in mod.models:
+        if c != race: continue
         try: raw = mod.read(n)
         except (OSError, KeyError): continue
         h = hashlib.md5(raw).hexdigest()
@@ -146,24 +147,91 @@ def read_body(mod):
         try: ms = mdl.read(raw)[0]; p = join(s) if (s := skin_meshes(ms)) else None
         except Exception: continue
         if p is None or len(p['P']) < 800: continue
-        p['layout'] = layout_of(s[0].mat); naked = _bare(ms); bare |= place in proof and (naked or sure); r.append((place, group, '-' if re.fullmatch(r'(install|on|enabled?|yes)', option.strip(), re.I) else option or group, naked, p, raw))
+        p['layout'] = layout_of(s[0].mat); naked = _bare(ms) or men and known and place != 'dwn'; bare |= place in proof and (naked or sure); r.append((place, group, '-' if re.fullmatch(r'(install|on|enabled?|yes)', option.strip(), re.I) else option or group, naked, p, raw))
+    if not bare: return []
+    if men: r = [x for x in r if x[0] != 'dwn'] + _legs_of_men([x for x in r if x[0] == 'dwn'], race); _highlander_tops(mod, race, r)
+    if men: r = [(x[0], x[1], '-', *x[3:]) if sum(y[0] == x[0] for y in r) == 1 else x for x in r]       # nothing to choose: the name of the option says nothing
     same = [(p, o) for p, _, o, *_ in r]       # two groups may use the same option names: hips of two shapes, for example
-    return [(p, g, f'{o} ({g})' if g and g != o and same.count((p, o)) > 1 else o, *x) for p, g, o, *x in r] if bare else []
+    return [(p, g, f'{o} ({g})' if g and g != o and same.count((p, o)) > 1 else o, *x) for p, g, o, *x in r]
 
 
-def _write_body(folder, index, family, pieces, source):
+CROTCH = ((.555, .675, .890, .975), (.890, 1., .520, .630))       # texture of the men: left, right, top and bottom of what changes from one option of the legs to the next
+def _legs_of_men(l, race):
+    """The skin of the legs without the anatomy: trousers fitted on it would mould it. The skin below the underwear is cut, so the bare legs of the same mod are read instead, once per shape: their options only change the anatomy."""
+    dressed = [x for x in l if UNDERWEAR.search(x[2])]; nude = [x for x in l if x not in dressed]
+    if race != known_bodies.MAN or not nude: return dressed or l
+    r = []
+    for place, group, option, _, _, raw in nude:
+        ms, info = mdl.read(raw); left = []
+        for m in skin_meshes(ms):
+            q = m.UV[m.tris].mean(1) % 1; k = ~np.any([(q[:, 0] > a) & (q[:, 0] < b) & (q[:, 1] > c) & (q[:, 1] < d) for a, b, c, d in CROTCH], 0)
+            f = geo.Fabric(m.P, m.tris); l = f.lab[f.w[m.tris[:, 0]]]; k &= np.bincount(l)[l] > .1 * len(m.tris)       # hair drawn with the skin
+            if k.any(): m.keep_tris(k); left.append(mdl.compact(m))
+        if not left: continue
+        p = _filled(dict(join(left), layout=layout_of(left[0].mat)))
+        if any(_same_shape(p, x[4]) for x in r): continue
+        r.append((place, group, option, True, p, mdl.write(left, info['bonebb'])))
+    several = len({x[1] for x in r}) > 1; return [(x[0], '', _shortened(x[1]) if several else '-', *x[3:]) for x in r]
+
+
+def _shortened(group): return re.sub(r'\(\s*\)', '', re.sub(r'small ?clothes|\blegs\b', '', group, flags=re.I)).strip(' -') or group
+
+
+def _same_shape(a, b):
+    """The same skin with the same added bones: only the anatomy, or what it pushes in front of it, differs."""
+    own = lambda p: any(n.startswith('iv_') for n in p['bone_names'])
+    if own(a) != own(b): return False
+    d, ok = shift(a, b, a['UV'], a['P']); x, y, z = a['P'].T; ok &= ~((np.abs(x) < .11) & (y > .80) & (y < 1.04) & (z > -.015)); return ok.mean() > .7 and float((np.linalg.norm(d[ok], axis=1) < .001).mean()) > .98
+
+
+def _filled(p):
+    """The hole left at the crotch, closed by a fan: fabric that passes there needs a skin behind it."""
+    P, T, W, UV = [p['P']], [p['T']], [p['W']], [p['UV']]; n = len(p['P'])
+    for o in _outlines(p):
+        i = np.unique(o); c = p['P'][i].mean(0)
+        if len(o) < 8 or abs(c[0]) > .03 or c[2] < .05 or not .8 < c[1] < 1.: continue
+        P.append(c[None]); T.append(np.stack([o[:, 1], o[:, 0], np.full(len(o), n)], 1)); W.append(p['W'][i].mean(0)[None]); UV.append(p['UV'][i].mean(0)[None]); n += 1
+    return p | dict(P=np.concatenate(P), T=np.concatenate(T), W=np.concatenate(W), UV=np.concatenate(UV))
+
+
+def _outlines(p):
+    """Edges of the open rims of a skin, one group per rim."""
+    f = geo.Fabric(p['P'], p['T']); e = np.concatenate([p['T'][:, [0, 1]], p['T'][:, [1, 2]], p['T'][:, [2, 0]]]); g = np.sort(f.w[e], 1); _, back, n = np.unique(g, axis=0, return_inverse=True, return_counts=True); e = e[n[back.ravel()] == 1]
+    if not len(e): return []
+    l = np.arange(f.n)       # edges that follow each other form one outline
+    while True:
+        m = l.copy(); a, b = f.w[e].T; np.minimum.at(m, a, l[b]); np.minimum.at(m, b, l[a]); m = m[m]
+        if (m == l).all(): break
+        l = m
+    k = l[f.w[e[:, 0]]]; return [e[k == x] for x in np.unique(k)]
+
+
+def _highlander_tops(mod, race, r):
+    """The same top for Highlander men, from the option with the closest name."""
+    words = lambda *t: set(re.findall(r'[a-z]+', ' '.join(t).lower())); high = [(words(g, o), n) for place, g, o, n, c in mod.models if c == known_bodies.HIGH.get(race) and place == 'top']
+    for place, group, option, _, p, _ in r:
+        if place != 'top' or not high: continue
+        w = words(group, option)
+        try: raw = mod.read(min(high, key=lambda x: len(x[0] ^ w))[1]); s = read_skin(raw)
+        except Exception: continue
+        if s and s['layout'] == p['layout']: p['high'] = raw
+
+
+def _write_body(folder, index, family, pieces, source, race=known_bodies.WOMAN):
     known = {(e['place'], e['hash']) for e in index}
     for place, group, option, naked, p, raw in pieces:
         h = hashlib.md5(np.round(p['P'], 4).tobytes() + np.round(p['W'], 2).tobytes()).hexdigest()[:12]
         if (place, h) in known: continue
-        known.add((place, h)); f = f'{place}_{h}'; _save(folder / (f + '.npz'), p); (folder / (f + '.mdl')).write_bytes(raw); index.append(dict(file=f, place=place, hash=h, family=family, title=option, group=group, naked=naked, layout=p['layout'], source=source, target=True))
+        known.add((place, h)); f = f'{place}_{h}'; _save(folder / (f + '.npz'), p); (folder / (f + '.mdl')).write_bytes(raw)
+        if p.get('high'): (folder / (f + '.high.mdl')).write_bytes(p['high'])
+        index.append(dict(file=f, place=place, hash=h, family=family, title=option, group=group, naked=naked, layout=p['layout'], source=source, race=race, high=bool(p.get('high')), target=True))
 
 
-def _vanilla():
+def _vanilla(race):
     """Body of the game itself: outfits made for it can be converted. Its own underwear completes the skin, which the game cuts below."""
     r = []
     for pl in PLACES:
-        raw = sqpack.read(f'chara/equipment/e0000/model/c0201e0000_{pl}.mdl')
+        raw = sqpack.read(f'chara/equipment/e0000/model/c{race}e0000_{pl}.mdl')
         if raw is None: continue
         ms = [m for m in mdl.read(raw)[0] if m.vc and len(m.tris)]; p = join(ms); p['layout'] = 'a'; r.append((pl, '', txt('Game body'), False, p, raw))
     return r
@@ -173,35 +241,55 @@ def run_setup(mods, game_dir, say=print):
     """Copy what is needed from the bodies installed on the user's computer into app_data/. Nothing is shipped with the program."""
     mods = Path(mods); DATA.mkdir(parents=True, exist_ok=True); sqpack.ROOT = str(Path(game_dir) / 'game/sqpack/ffxiv') + '/'; sqpack._idx.clear()
     if not Path(sqpack.ROOT).is_dir(): raise ValueError(txt('This is not the game folder: it must contain “game”.'))
-    if not str(mods).strip() or not mods.is_dir(): raise ValueError(txt('No female body was found in this folder.'))
+    if not str(mods).strip() or not mods.is_dir(): raise ValueError(txt('No body was found in this folder.'))
     new = DATA / 'preparing'       # everything is read there first: a failure leaves the bodies in use untouched
     if new.exists(): shutil.rmtree(new)
     new.mkdir(); index = []; found = {}; added = [e for e in catalogue_index() if e.get('added')]
     for d in sorted(mods.iterdir()):
         if not d.is_dir() or not (d / 'meta.json').is_file(): continue
-        try: m = _Mod(d); r = read_body(m)
+        try: m = _Mod(d)
         except (OSError, ValueError, KeyError): continue
-        if not r: continue
-        name = family_of(m.name) or family_of(d.name) or re.sub(r'\s+', ' ', m.name)[:40]; extra = ' (YAS)' if re.search(r'\byas\b', m.name.lower()) else ''; found.setdefault(name + extra, []).append((_version(d), d.stat().st_mtime, d.name, r))
+        for race in RACES:
+            try: r = read_body(m, race)
+            except (OSError, ValueError, KeyError): continue
+            if not r: continue
+            name = _name(m, race, d.name); men = race != known_bodies.WOMAN; found.setdefault((race, name), []).append((len({x[0] for x in r}) if men else 0, _version(d), d.stat().st_mtime, d.name, r))       # of a body for men, add-ons with other legs carry the same name: the most complete one first
     order = FAMILIES
-    for name in sorted(found, key=lambda n: (order.index(n) if n in order else 99, n)):
-        *_, d, r = max(found[name], key=lambda x: x[:2]); _write_body(new, index, name, r, d); say(f'{name} : {d}')       # several versions of one body: the latest
-    if not index and not added: raise ValueError(txt('No female body was found in this folder.'))
+    for race, name in sorted(found, key=lambda n: (RACES.index(n[0]), order.index(n[1]) if n[1] in order else 99, n[1])):
+        *_, d, r = max(found[race, name], key=lambda x: x[:3]); _write_body(new, index, name, r, d, race); say(f'{name} : {d}')       # several versions of one body: the latest
+    if not index and not added: raise ValueError(txt('No body was found in this folder.'))
     for e in added:
-        for x in ('.npz', '.mdl'): shutil.copy2(DATA / 'bodies' / (e['file'] + x), new / (e['file'] + x))
+        for x in ('.npz', '.mdl', *(('.high.mdl',) if e.get('high') else ())): shutil.copy2(DATA / 'bodies' / (e['file'] + x), new / (e['file'] + x))
         if all(e['file'] != k['file'] for k in index): index.append(e)
-    n = len(index); k = len(index); _write_body(new, index, 'Vanilla', _vanilla(), 'FINAL FANTASY XIV')
+    n = len(index); k = len(index)
+    for race in {race_of(e) for e in index}: _write_body(new, index, known_bodies.GAME[race], _vanilla(race), 'FINAL FANTASY XIV', race)
     for e in index[k:]: e['target'] = False
-    missing = [p for p in PLACES if not any(e['place'] == p and e['target'] for e in index)]
-    if missing: raise ValueError(_missing(missing))
+    lacks = {race: [p for p in PLACES if not any(e['place'] == p and race_of(e) == race and e['target'] for e in index)] for race in RACES}
+    if all(lacks.values()): raise ValueError(_missing(min(lacks.values(), key=len)))
+    for e in index:
+        if lacks[race_of(e)]: e['target'] = False       # a chest alone, without the body it completes
     (new / 'index.json').write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding='utf-8'); _activate(new); say(txt('{n} bodies ready', n=n)); return n
+
+
+def _name(m, race, folder=''):
+    """Name of a body read from a mod. A mod that brings an unknown body for women and another one for men gives two of them."""
+    n = m.name.lower(); return (family_of(m.name, race) or family_of(folder, race) or re.sub(r'\s+', ' ', m.name)[:40] + {known_bodies.MAN: ' (men)', known_bodies.GIANT: ' (Roegadyn)'}.get(race, '')) + (' (YAS)' if re.search(r'\byas\b', n) else '')
+
+
+def race_of(e): return e.get('race', known_bodies.WOMAN)       # bodies read before the men were known have none
+
+
+def outdated():
+    """Were the bodies read by a version that did not look for the men?"""
+    l = catalogue_index(); return bool(l) and not any('race' in e for e in l)
 
 
 def add_body(path):
     """Add a body from a .pmp file that is not installed. Returns its name."""
-    m = _Mod(path); r = read_body(m)
-    if not r: raise ValueError(txt('This file is not a female body, or it is a Lalafell one.'))
-    (DATA / 'bodies').mkdir(parents=True, exist_ok=True); name = family_of(m.name) or m.name[:40]; index = catalogue_index(); k = len(index); _write_body(DATA / 'bodies', index, name, r, Path(path).name)
+    m = _Mod(path); l = [(race, r) for race in RACES if (r := read_body(m, race))]
+    if not l: raise ValueError(txt('This file is not a body, or it is a Lalafell one.'))
+    (DATA / 'bodies').mkdir(parents=True, exist_ok=True); index = catalogue_index(); k = len(index); name = _name(m, l[0][0])
+    for race, r in l: _write_body(DATA / 'bodies', index, _name(m, race), r, Path(path).name, race)
     for e in index[k:]: e['added'] = True
     config.write_whole(DATA / 'bodies/index.json', lambda o: o.write(json.dumps(index, ensure_ascii=False, indent=1).encode())); return name
 
@@ -222,7 +310,7 @@ def catalogue_index():
     except (OSError, ValueError): return []
 def ready():
     """The bodies were read, and each part is there. A body added from a file before that is not enough."""
-    l = catalogue_index(); return not all(e.get('added') for e in l) and {e['place'] for e in l if e['target']}.issuperset(PLACES)
+    l = catalogue_index(); return not all(e.get('added') for e in l) and any({e['place'] for e in l if e['target'] and race_of(e) == race}.issuperset(PLACES) for race in RACES)
 def installed(): return {e['family'].split('+')[0].lower() for e in catalogue_index() if e['target']}
 
 
@@ -247,16 +335,9 @@ def twin(l, title, chest):
 
 def closed(p):
     """The skin with its small round holes on the chest filled: some bodies have a separate patch there, and the skin of an outfit would gather in spikes around the hole."""
-    f = geo.Fabric(p['P'], p['T']); e = np.concatenate([p['T'][:, [0, 1]], p['T'][:, [1, 2]], p['T'][:, [2, 0]]]); g = np.sort(f.w[e], 1); _, back, n = np.unique(g, axis=0, return_inverse=True, return_counts=True); e = e[n[back.ravel()] == 1]
-    if not len(e): return p
-    l = np.arange(f.n)       # edges that follow each other form one outline
-    while True:
-        m = l.copy(); a, b = f.w[e].T; np.minimum.at(m, a, l[b]); np.minimum.at(m, b, l[a]); m = m[m]
-        if (m == l).all(): break
-        l = m
     P, T, W, UV = [p['P']], [p['T']], [p['W']], [p['UV']]; n = len(p['P'])
-    for k in np.unique(l[f.w[e[:, 0]]]):
-        o = e[l[f.w[e[:, 0]]] == k]; i = np.unique(o); Q = p['P'][i]; u = p['UV'][i]; c = Q.mean(0)
+    for o in _outlines(p):
+        i = np.unique(o); Q = p['P'][i]; u = p['UV'][i]; c = Q.mean(0)
         if not 8 <= len(o) <= 200 or np.linalg.norm(Q - c, axis=1).max() > .035 or c[1] < 1.1 or c[2] < .03 or np.ptp(u, axis=0).max() > .12: continue
         P.append(c[None]); T.append(np.stack([o[:, 1], o[:, 0], np.full(len(o), n)], 1)); W.append(p['W'][i].mean(0)[None]); UV.append(u.mean(0)[None]); n += 1
     return p if len(P) == 1 else p | dict(P=np.concatenate(P), T=np.concatenate(T), W=np.concatenate(W), UV=np.concatenate(UV))
@@ -264,28 +345,32 @@ def closed(p):
 
 class Catalogue:
     """Bodies read on this computer. An entry is a dictionary: file, place, family, title..."""
-    def __init__(self): self.f = [e | dict(naked=e['naked'] and not re.search(r'\bsfw\b', e['title'], re.I)) for e in catalogue_index()]; self.c = {}
+    def __init__(self): self.f = [e | dict(race=race_of(e), naked=e['naked'] and (race_of(e) != known_bodies.WOMAN or not re.search(r'\bsfw\b', e['title'], re.I))) for e in catalogue_index()]; self.c = {}
     def read_data(self, e):
         if e['file'] not in self.c: p = _load(DATA / 'bodies' / (e['file'] + '.npz')); self.c[e['file']] = closed(p) if e['place'] == 'top' else p
         return self.c[e['file']]
     def raw_model(self, e): return (DATA / 'bodies' / (e['file'] + '.mdl')).read_bytes()
-    def title(self, e): return f"{e['family']} · {e['title']}" if e['title'] and e['title'] != e['family'] else e['family']
-    def families(self): return list(dict.fromkeys(e['family'] for e in self.f if e['target'] and e['place'] in ('top', 'dwn')))
-    def targets(self, place, family=None):
+    def title(self, e): return f"{e['family']} · {e['title']}" if e['title'] not in ('', '-', e['family']) else e['family']
+    def high_model(self, e):
+        """The top for Highlander men that goes with this one: its own, or the one of the body it completes. None if there is none."""
+        l = [e, *(x for f in known_bodies.COMPLETED.get(e['family'], ()) for x in self.targets('top', f, e['race']))]; e = next((x for x in l if x.get('high')), None); return e and (DATA / 'bodies' / (e['file'] + '.high.mdl')).read_bytes()
+    def families(self, race=None): return list(dict.fromkeys(e['family'] for e in self.f if e['target'] and e['place'] in ('top', 'dwn') and race in (None, race_of(e))))
+    def race(self, family): return next((race_of(e) for e in self.f if e['family'] == family), known_bodies.WOMAN)
+    def targets(self, place, family=None, race=None):
         """Pieces one can convert to, bare ones first: a chest pressed by a bra is not a body shape."""
-        l = [e for e in self.f if e['target'] and e['place'] == place and (family is None or e['family'] == family)]; bare = [e for e in l if e['naked']]; return bare or l
+        l = [e for e in self.f if e['target'] and e['place'] == place and (family is None or e['family'] == family) and race in (None, race_of(e))]; bare = [e for e in l if e['naked']]; return bare or l
     def offers(self, place, family):
         """Pieces to choose from for a family: its own, otherwise those of the body it completes, otherwise those of a common body."""
-        base = family.replace(' (YAS)', ''); return next((l for f in (family, base, *known_bodies.COMPLETED.get(base, ()), 'Bibo+', *known_bodies.BASES, None) if (l := self.targets(place, f))), [])
+        base = family.replace(' (YAS)', ''); race = self.race(family); return next((l for f in (family, base, *known_bodies.COMPLETED.get(base, ()), known_bodies.base_of(race), *known_bodies.BASES, None) if (l := self.targets(place, f, race))), [])
     def usual(self, place, family, hint='', chest=''):
         """Default piece of a family: the one named like the variant of the mod, otherwise medium, no muscles, no extra bones. chest: title of the chest it has to join."""
         l = self.offers(place, family); w = name_words(hint)
         def score(e): n = e['title'].lower(); has = lambda t: bool(re.search(t, n)); return 3 * has('buff') + 2 * has(r'yiggle|^\(yas') + 4 * has('trans|penis|amab|erect|flaccid|puffy|stabb|baller|perky|belly|flat') + has(r'small|long|\bx?s\b') + .5 * has(r'large|\bx?l\b') - has(r'medium|\bm\b') - 9 * bool(w and w == name_words(e['title'])) + (20 * len(set(kinds(e['title'])) ^ set(kinds(chest))) if chest else 0)
         return min(l, key=score) if l else None
-    def choose(self, place, skin=None, family=None, hint=''):
+    def choose(self, place, skin=None, family=None, hint='', race=known_bodies.WOMAN):
         """Installed body on which the mod was made, and the mean gap in metres (0: that very body, None: nothing to compare).
         Authors press or remove the skin under tight fabric but leave the rest untouched: the share of points that did not move at all says more than the mean gap."""
-        c = [e for e in self.f if e['place'] == place]
+        c = [e for e in self.f if e['place'] == place and race_of(e) == race]
         if not c: raise ValueError(_missing([place]))
         default = lambda: (self.usual(place, family or c[0]['family'], hint) or c[0], None)
         if skin is None: return default()
@@ -399,12 +484,34 @@ def fit_bodies(src, tgt, say, initial):
 def same_piece(a, b): return a is b or a['P'].shape == b['P'].shape and np.array_equal(a['P'], b['P'])
 
 
-def landmarks(src, tgt, say=lambda s: None):
+def between_bodies(body, source, target):
+    """Map through the common male skeleton before fitting the target skin."""
+    from . import highlander
+    if not sqpack.ROOT:
+        sqpack.ROOT = str(Path(config.read_data().get('game_dir') or config.guess_folders()[1]) / 'game/sqpack/ffxiv') + '/'
+    def matrices(race):
+        transforms = highlander._reshaping(race)
+        return np.einsum('nk,kij->nij', body['W'], np.stack([transforms.get(b, np.eye(3, 4)) for b in body['bone_names']]))
+    x = body['P']
+    if source != known_bodies.MAN:
+        a = matrices(source)
+        x = np.linalg.solve(a[:, :, :3], (x - a[:, :, 3])[..., None])[..., 0]
+    if target != known_bodies.MAN:
+        a = matrices(target)
+        x = np.einsum('nij,nj->ni', a[:, :, :3], x) + a[:, :, 3]
+    return x
+
+
+def landmarks(src, tgt, say=lambda s: None, transfer=None):
     """Matching points of two bodies, given piece by piece (top, dwn, glv, sho), kept on disk."""
-    h = hashlib.md5(b'4'); [h.update(p[k].tobytes()) for p in (*src, *tgt) for k in ('P', 'T')]; f = DATA / 'fits' / (h.hexdigest()[:16] + '.npz')
+    h = hashlib.md5(b'4' if not transfer else repr(transfer).encode()); [h.update(p[k].tobytes()) for p in (*src, *tgt) for k in ('P', 'T')]; f = DATA / 'fits' / (h.hexdigest()[:16] + '.npz')
     if not f.exists():
         f.parent.mkdir(exist_ok=True); X = []; sure = []
         for a, b in zip(src, tgt):
+            if transfer:
+                X.append(between_bodies(a, *transfer))
+                sure.append(np.zeros(len(a['P']), bool))
+                continue
             if same_piece(a, b): d, ok = np.zeros_like(a['P']), np.ones(len(a['P']), bool)
             elif a['layout'] == b['layout']: d, ok = shift(a, b, a['UV'], a['P']); d = spread(a, d, ok)
             else: d, ok = np.zeros_like(a['P']), np.zeros(len(a['P']), bool)

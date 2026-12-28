@@ -22,7 +22,7 @@ def used_texts():
     s = (Path(__file__).parent / 'bodyweave/outfit.py').read_text(encoding='utf-8'); [r.setdefault(x, 'outfit') for x in ('Small details', 'Lower body', 'top', 'legs', 'hands', 'feet', 'Dress', 'Skirt', 'Panties')]
     [r.setdefault(x, 'interface') for x in ('Front', 'Back', 'Side', 'Other side', 'Left or right', 'Down or up', 'Back or front', 'Tilt forward or back', 'Turn around itself', 'Tilt sideways', 'Width', 'Height', 'Depth')]
     [r.setdefault(x, 'help_text') for x in ('A 3D studio for fitting, adjusting and exporting outfits.', 'Compare the original and the fitted garment, adjust individual pieces and save your work as a project.', 'The program runs on your computer. Check the result in motion before using the exported outfit.', 'Open source · MIT license', 'Hands', 'Feet')]
-    [r.setdefault(x, 'known_bodies') for k in known_bodies.KNOWN for x in (k[2], *k[5:6])]; [r.setdefault(x, 'interface') for x in ('All bodies', 'Ready', 'To download', 'Not found', 'Your other bodies', 'free, no account', 'the site may ask you to sign in', 'named by some outfits, no page found')]
+    [r.setdefault(x, 'known_bodies') for k in known_bodies.KNOWN for x in (k[2], *k[5:6])]; [r.setdefault(x, 'interface') for x in ('All bodies', 'Ready', 'To download', 'Not found', 'Your other bodies', 'free, no account', 'the site may ask you to sign in', 'named by some outfits, no page found', 'Women', 'Men', 'Roegadyn and Hrothgar men', 'Everyone', 'Clothes for')]
     [r.pop(x, None) for x in ('alpha', 'dimension', 'Bodyweave', 'eyebrow', 'phrase', 'brand', 'body_name', 'warn')]
     return r
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def _arguments():
-    p = argparse.ArgumentParser(prog='bodyweave', description='Fits FFXIV outfits made for one female body onto another (all races but Lalafell).')
+    p = argparse.ArgumentParser(prog='bodyweave', description='Fits FFXIV outfits made for one body onto another (all races but Lalafell).')
     p.add_argument('file', nargs='?', help='mod to open (.pmp or .zip)')
     p.add_argument('--convert', metavar='PMP', help='convert without opening the window'); p.add_argument('--output', metavar='PMP', help='new pack to create (never overwrites)')
     p.add_argument('--body', help='new body, for example Rue+'); p.add_argument('--chest', help='chest sizes, comma separated'); p.add_argument('--legs', help='sizes of the legs, comma separated'); p.add_argument('--hands'); p.add_argument('--feet'); p.add_argument('--list-bodies', action='store_true', help='show the installed bodies and their sizes'); p.add_argument('--add-body', metavar='PMP', help='read a body that is not installed'); p.add_argument('--parts', help='only these parts: top,dwn,glv,sho')
@@ -42,7 +42,7 @@ def main():
             if a.convert:
                 if not a.output: raise ValueError('--output ?')
                 from bodyweave.project import Pack, Project, goal_for
-                P = Pack(a.convert, a.member); goal = goal_for(a.body or bodies.Catalogue().families()[0], a.chest and [x.strip() for x in a.chest.split(',')], a.legs and [x.strip() for x in a.legs.split(',')], a.hands, a.feet); ch = {k: P.suggest(k) for k in P.options if not a.parts or k in a.parts.split(',')}
+                race = bodies.Catalogue().race(a.body) if a.body else None; P = Pack(a.convert, a.member, race=race); goal = goal_for(a.body or next(iter(bodies.Catalogue().families(P.race)), ''), a.chest and [x.strip() for x in a.chest.split(',')], a.legs and [x.strip() for x in a.legs.split(',')], a.hands, a.feet); ch = {k: P.suggest(k) for k in P.options if not a.parts or k in a.parts.split(',')}
                 p = Project(a.convert, ch, goal, print, P.internal).convert_all()
                 print(*p.auto, sep='\n')
                 print(p.export_pack(a.output))

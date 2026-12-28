@@ -161,6 +161,13 @@ def on_faces(Q, P, T, allow, height, cell=.006):
     i, j, W, e = (np.concatenate(x) for x in zip(*out)); r = np.lexsort((np.abs(e), i)); r = r[np.unique(i[r], return_index=True)[1]]; return i[r], j[r], W[r], e[r]
 
 
+def pierced(P, N, tri, h):
+    """Where the line through each point, along its normal, meets the triangles: (height of the outermost one between -h and .02, its number or -1, weights of its corners)."""
+    a, u, v = tri[:, 0], tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]; c = np.cross(N[:, None], v[None]); det = (c * u).sum(2); ok = np.abs(det) > 1e-12; r = np.where(ok, 1 / np.where(ok, det, 1), 0); s = P[:, None] - a
+    b1 = (s * c).sum(2) * r; k = np.cross(s, u[None]); b2 = (N[:, None] * k).sum(2) * r; z = (v * k).sum(2) * r; z = np.where(ok & (b1 >= 0) & (b2 >= 0) & (b1 + b2 <= 1) & (z > -h) & (z < .02), z, -np.inf); t = z.argmax(1); i = np.arange(len(P)); w = np.stack([1 - b1[i, t] - b2[i, t], b1[i, t], b2[i, t]], 1); z = z[i, t]
+    return z, np.where(np.isfinite(z), t, -1), w
+
+
 def scatter(Q, step):
     """Points spread over triangles (n, 3, 3), no further apart than step."""
     size = np.ceil(np.linalg.norm(Q - np.roll(Q, 1, 1), axis=2).max(1) / step).astype(int).clip(1, 60); r = []

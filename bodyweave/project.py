@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 import numpy as np
-from . import config, checks, bodies, geo, mdl, opacity, outfit, sizes, tools, trims, toggles
+from . import config, checks, bodies, geo, highlander, mdl, opacity, outfit, own, sizes, tools, trims, toggles
 from .pack import Pack
 from .outfit import SKIN, Outfit, Shape
 from .language import txt
@@ -14,14 +14,15 @@ from .language import txt
 def code_digest():
     """Identifies the calculations themselves, not the version shown: works from the sources and in the built packages."""
     def read(c): return [c.co_code.hex(), c.co_names, [read(k) if hasattr(k, 'co_code') else sorted(map(repr, k)) if isinstance(k, frozenset) else repr(k) for k in c.co_consts]]
-    try: return hashlib.md5(json.dumps([read(m.__spec__.loader.get_code(m.__name__)) for m in (bodies, checks, geo, mdl, outfit, toggles, tools, trims, sys.modules[__name__])]).encode()).hexdigest()
+    try: return hashlib.md5(json.dumps([read(m.__spec__.loader.get_code(m.__name__)) for m in (bodies, checks, geo, highlander, mdl, outfit, toggles, tools, trims, sys.modules[__name__])]).encode()).hexdigest()
     except (AttributeError, ImportError, TypeError): return ''       # the version number remains
 
 
 class Project:
+    race = bodies.known_bodies.WOMAN       # whose clothes these are
     name = ''       # given by the user to a copy of a project
     def __init__(self, pack_path, choice=None, goal=None, say=lambda x: None, member=None):
-        self.pack_path = str(Path(pack_path).absolute()); self.pack = Pack(pack_path, member); goal = goal or default_goal(); self.goal = goal; self.shape_list = tuple(self.shape(c) for c in goal['top']); self.choice = dict(choice) if choice is not None else {p: self.pack.suggest(p) for p in self.pack.options}; self.say = say
+        self.pack_path = str(Path(pack_path).absolute()); self.pack = Pack(pack_path, member, race=goal and (goal.get('source_race') or race_of(goal))); goal = goal or default_goal(self.pack.race); self.race = race_of(goal); self.goal = goal; self.shape_list = tuple(self.shape(c) for c in goal['top']); self.choice = dict(choice) if choice is not None else {p: self.pack.suggest(p) for p in self.pack.options}; self.say = say
         if not self.choice: raise ValueError(txt('Keep at least one part of the outfit.'))
         self.T = Outfit(self.pack, self.choice, goal, say); self.base = {}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []; self.file_path = None; self.exam, self.looks = {}, {}; self.setting = [1., 1.]; self.part_names = {p.id: p.title for p in self.T.part_list}; self.exports = []; self.prints = {p: self.pack.fingerprint(p, i) for p, i in self.choice.items()}
 
@@ -94,8 +95,8 @@ class Project:
         if self._load_result(auto_fix): return self
         start = list(self.setting) if auto_fix else None
         if len(self.legs()) > 1: self.say(txt('Comparing the sizes of legs')); self.T.compare_legs([self.shape(legs=l) for l in self.legs()]); self._list_shapes()
-        f0 = self.shape_list[0]; self.say(txt('Fitting to the {shape_name} body', shape_name=f0)); self.base = {f0: self._reshape(f0, f0)}; self.edits = []; self.pos = 0; self.cache = {}; self.exam, self.looks = {}, {}; self.auto = []
-        for f in self.shape_list[1:]: self.say(txt('Fitting to the {shape_name} body', shape_name=f)); self.T.field(f); self.T.target(f)
+        f0 = self.shape_list[0]; self.say(txt('Fitting to the {shape_name} body', shape_name=self.shown(f0))); self.base = {f0: self._reshape(f0, f0)}; self.edits = []; self.pos = 0; self.cache = {}; self.exam, self.looks = {}, {}; self.auto = []
+        for f in self.shape_list[1:]: self.say(txt('Fitting to the {shape_name} body', shape_name=self.shown(f))); self.T.field(f); self.T.target(f)
         progress(.3); self._other_shapes(); progress(.5)
         if auto_fix: self._choose_setting(); progress(.9)
         self._save_result(start); return self
@@ -118,7 +119,7 @@ class Project:
             self.setting, self.base, J = before; self.T.J.clear(); self.T.J.update(J)
 
     # ----- history
-    def replay(self, shape_name, X, op): return sizes.apply(self, shape_name, X, op)
+    def replay(self, shape_name, X, op): own.fit(self.race); return sizes.apply(self, shape_name, X, op)
     def state(self, shape_name=None, pos=None):
         """Positions after the first edits. The pack holds one model per garment and size it depends on: every shape shows those very models."""
         f = shape_name or self.shape_list[0]; n = self.pos if pos is None else pos
@@ -172,32 +173,34 @@ class Project:
             b = re.sub(r'[^\w +-]+', ' ', self.pack.title).strip()[:60] or 'outfit'; f = Path(file_path) if file_path else config.PROJECTS / f'{b}.json'; n = 2
             while not file_path and f.exists(): f = config.PROJECTS / f'{b} {n}.json'; n += 1
             self.file_path = f
-        sizes.keep_former(self.file_path, self.edits); d = dict(version=config.VERSION, format=sizes.format_of(self.edits), title=self.pack.title, name=self.name, source=self.pack_path, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, goal=goal_names(self.goal), setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
+        sizes.keep_former(self.file_path, self.edits); d = dict(version=config.VERSION, format=sizes.format_of(self.edits), title=self.pack.title, name=self.name, source=self.pack_path, source_race=self.pack.race, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, goal=goal_names(self.goal), setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
         config.write_whole(self.file_path, lambda o: o.write(json.dumps(d, ensure_ascii=False).encode())); return self.file_path
 
     @classmethod
     def open_project(c, file_path, say=lambda x: None):
         d = json.loads(Path(file_path).read_text(encoding='utf-8')); sizes.check_format(d)
         if not Path(d['source']).exists(): raise FileNotFoundError(txt('The original pack was moved or deleted: {file_path}', file_path=d['source']))
-        s = c(d['source'], _same_variants(d), goal_from(d['goal']), say, d.get('member')); s.setting = d['setting']; s.convert_all(False); s.edits = d['edits'] + d.get('redo', []); s.pos = len(d['edits']); s.auto = d['auto']; s.exports = d.get('exports', []); s.file_path = Path(file_path); s.name = d.get('name', '')
+        s = c(d['source'], _same_variants(d), goal_from(d['goal']) | dict(source_race=d.get('source_race')), say, d.get('member')); s.setting = d['setting']; s.convert_all(False); s.edits = d['edits'] + d.get('redo', []); s.pos = len(d['edits']); s.auto = d['auto']; s.exports = d.get('exports', []); s.file_path = Path(file_path); s.name = d.get('name', '')
         s.part_names.update({k: v for k, v in d['part_names'].items() if k in s.part_names}); return s
 
+    def shown(self, shape_name): return next(iter(self.goal['top'].values()))['family'] if shape_name == '-' else shape_name       # a body with a single shape has no size to name
     def body_name(self):
         """The new body in a few words, for names and descriptions."""
         f = next(iter(self.goal['top'].values()))['family']; legs = next(iter(self.goal['dwn'].values()))['family'].replace(' (YAS)', '')
         if legs != f and f in bodies.known_bodies.COMPLETED.get(legs, ()) and not any(e['family'].startswith(legs) for e in self.goal['top'].values()): return f'{legs}, {f}'       # a body that only changes the legs
-        return f if len(self.goal['top']) > 1 else f + ' ' + next(iter(self.goal['top']))
+        return f if len(self.goal['top']) > 1 or '-' in self.goal['top'] else f + ' ' + next(iter(self.goal['top']))
 
     # ----- export
     def export_pack(self, dest):
-        M = {}
+        M = {}; every = {}
         for pl in self.choice:
-            made = {}; M[pl] = {}
+            made = every[pl] = {}; M[pl] = {}
             for f in (self.shape(c, l) for c in self.chests() for l in self.legs()):
                 h = self.home(pl, f); chest = f.chest if len(self.chests()) > 1 and self.T.follows_chest(pl) else None; legs = f.legs if len(set(self.T.legs_like.get(pl, {}).values())) > 1 else None
                 if h not in made: made[h] = model(self, pl, h)
                 M[pl][Shape(self.chests()[0] if chest is legs is None else chest, legs)] = made[h]
-        n = [tools.describe(o, self.part_names) for o in self.edits[:self.pos]]; r = self.pack.write_data(dest, self.choice, M, config.VERSION, self.body_name(), txt('Base: {base}', base=self.T.base_name) + '\n' + txt('Variants: {items_list}', items_list=', '.join(self.pack.options[p][i]['title'] for p, i in self.choice.items())) + ('\n' + txt('Adjustments: {items_list}', items_list='; '.join(n)) if n else ''))
+        high = {id(b): highlander.garment(self, pl, h, b, _turn) for pl, made in every.items() if (self.pack.for_highlander(self.pack.options[pl][self.choice[pl]]) if self.race == self.pack.race else self.race in bodies.known_bodies.HIGH and pl == "top") for h, b in made.items()}
+        n = [tools.describe(o, self.part_names) for o in self.edits[:self.pos]]; r = self.pack.write_data(dest, self.choice, M, config.VERSION, self.body_name(), txt('Base: {base}', base=self.T.base_name) + '\n' + txt('Variants: {items_list}', items_list=', '.join(self.pack.options[p][i]['title'] for p, i in self.choice.items())) + ('\n' + txt('Adjustments: {items_list}', items_list='; '.join(n)) if n else ''), high=high, target=self.race)
         self.exports.append(str(Path(r).absolute())); return r
 
 
@@ -211,8 +214,12 @@ def goal_for(family, chests=None, dwn=None, glv=None, sho=None, cat=None):
         if e is None: raise ValueError(txt('“{name}” does not exist. Choices: {items_list}', name=title, items_list=', '.join(e['title'] for e in l)))
         return e
     return dict(top={e['title']: e for e in (find('top', t) for t in chests or [None])}, dwn={e['title']: e for e in (find('dwn', t) for t in dwn or [None])}, glv=find('glv', glv), sho=find('sho', sho))
-def default_goal():
-    c = bodies.Catalogue(); return goal_for(c.families()[0], cat=c)
+def default_goal(race=None):
+    c = bodies.Catalogue(); l = c.families(race)
+    if not l: raise ValueError(NO_BODY[race]())
+    return goal_for(l[0], cat=c)
+def race_of(goal): return bodies.race_of(goal['sho'])       # women, men, or Roegadyn and Hrothgar men: destination
+NO_BODY = {bodies.known_bodies.WOMAN: lambda: txt('This mod is made for women, and no body for women was read on this computer.'), bodies.known_bodies.MAN: lambda: txt('This mod is made for men, and no body for men was read on this computer.'), bodies.known_bodies.GIANT: lambda: txt('This mod is made for Roegadyn and Hrothgar men, and no body for them was read on this computer.')}
 def pieces_of(goal): return *goal['top'].values(), *goal['dwn'].values(), goal['glv'], goal['sho']
 def goal_names(goal): short = lambda e: [e['hash'], e['family'], e['title']]; return {p: {k: short(e) for k, e in goal[p].items()} for p in ('top', 'dwn')} | {p: short(goal[p]) for p in ('glv', 'sho')}
 def goal_from(d):
@@ -247,7 +254,7 @@ def forget_packs(file_path, gone):
 
 def _same_variants(d):
     """Variants of a saved outfit, even if the author reordered them. The edits only make sense on the same models."""
-    pack = Pack(d['source'], d.get('member')); choice = dict(d['choice'])
+    pack = Pack(d['source'], d.get('member'), race=d.get('source_race') or (race_of(goal_from(d['goal'])) if d.get('goal') else None)); choice = dict(d['choice'])
     for p, h in (d.get('prints') or {}).items():
         l = range(len(pack.options.get(p, []))); i = next((i for i in sorted(l, key=lambda i: i != choice[p]) if pack.fingerprint(p, i) == h), None)
         if i is None: raise ValueError(txt('The mod has changed since this conversion: “{variant}” is different. Convert it again from the home page.', variant=d['variants'][p]))

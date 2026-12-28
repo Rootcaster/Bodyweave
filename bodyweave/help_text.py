@@ -20,7 +20,7 @@ def guide():
         '<h2>' + txt('After trying it in game') + '</h2>',
         '<p>' + txt('Did you see a problem in game? Go back to the home page and click <b>I saw a problem in game</b> next to your outfit. Everything resumes where you left off. The new pack gets another name: the old one is never replaced.') + '</p>',
         '<p>' + txt('In Penumbra, choose the same chest and legs as your body. A dress or a long coat depends on both: a single menu then lists the pairs.') + '</p>',
-        '<p>' + txt('Every female body installed in Penumbra is offered as the new body. The base of the outfit is recognised by its shape. For a body that is not installed, use <b>Settings</b>, then <b>Add a body from a file</b>.') + '</p>',
+        '<p>' + txt('Every body installed in Penumbra is offered as the new body, women, men, or Roegadyn and Hrothgar men depending on the outfit. The base of the outfit is recognised by its shape. For a body that is not installed, use <b>Settings</b>, then <b>Add a body from a file</b>.') + '</p>',
         '<h2>' + txt('Good to know') + '</h2>',
         '<p>' + txt('You can always <b>Undo</b>. Your corrections apply to every size you chose. Bodyweave never changes the original mod.') + '</p>',
     ])

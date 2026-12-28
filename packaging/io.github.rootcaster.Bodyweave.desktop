@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Bodyweave
-Comment=Move FFXIV outfits from one female body to another
-Comment[fr]=Passe des tenues de FFXIV d’un corps féminin à un autre
-Comment[de]=Überträgt FFXIV-Outfits von einem weiblichen Körper auf einen anderen
+Comment=Move FFXIV outfits from one body to another
+Comment[fr]=Passe des tenues de FFXIV d’un corps à un autre
+Comment[de]=Überträgt FFXIV-Outfits von einem Körper auf einen anderen
 Exec=bodyweave %f
 Icon=io.github.rootcaster.Bodyweave
 Categories=Graphics;3DGraphics;

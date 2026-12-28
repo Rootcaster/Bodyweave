@@ -387,13 +387,55 @@ class Checks(unittest.TestCase):
         with patch('bodyweave.pictures._from_game', lambda p: None):
             t = pictures.dress(p, dict(top=0), part); self.assertEqual(t.colour[5, 5].tolist(), [255, 0, 0, 90]); self.assertTrue(t.see_through and not t.one_sided); o['Files'].pop(m % 2); self.assertIsNone(pictures.dress(p, dict(top=0), part))
 
+    def test_men(self):
+        """A mod for women and for men: only the chosen clothes are converted, the others stay; Highlander men get their own model where the author made one."""
+        M = lambda c, p='top': MODEL.format(p).replace('c0201', c); rule = lambda race, gender: dict(Type='Eqdp', Manipulation=dict(Entry=8, Gender=gender, Race=race, SetId='553', Slot='Body')); f = self.d / 'both.pmp'; names = ('woman', 'man', 'high', 'elezen', 'roe', 'hroth')
+        files = dict(zip(map(M, ('c0201', 'c0101', 'c0301', 'c0501', 'c0901', 'c1501')), (n + '.mdl' for n in names)))
+        with ZipFile(f, 'w') as z: z.writestr('meta.json', json.dumps(dict(Name='Suit', FileVersion=4, Groups=[dict(Name='Suit', Type='Single', Options=[dict(Name='A', Files=files, Manipulations=[rule('Highlander', 'Male'), rule('Elezen', 'Male'), rule('Elezen', 'Female')])])]))); [z.writestr(n + '.mdl', n) for n in names]
+        p = Pack(f); self.assertEqual((p.race, p.races), ('0201', ['0201', '0101', '0901'])); p = Pack(f, race='0101'); self.assertEqual(p.options['top'][0]['file_path'], 'man.mdl'); self.assertTrue(p.for_highlander(p.options['top'][0])); out = self.d / 'men.pmp'; new = b'new'; p.write_data(out, dict(top=0), dict(top={'-': new}), '1', high={id(new): b'new high'})
+        with ZipFile(out) as z: d = json.loads(z.read('default_mod.json')); got = {k: z.read(v.replace('\\', '/')) for k, v in d['Files'].items()}
+        self.assertEqual(got, {M('c0201'): b'woman', M('c0101'): b'new', M('c0301'): b'new high', M('c0901'): b'roe', M('c1501'): b'hroth'}); self.assertEqual([(m['Manipulation']['Race'], m['Manipulation']['Gender']) for m in d['Manipulations']], [('Highlander', 'Male'), ('Elezen', 'Female')])
+        out = self.d / 'switch.pmp'
+        p.write_data(out, dict(top=0), dict(top={'-': new}), '1', target='0901')
+        with ZipFile(out) as z:
+            d = json.loads(z.read('default_mod.json'))
+            got = {k: z.read(v.replace('\\', '/')) for k, v in d['Files'].items()}
+        self.assertEqual(got[M('c0101')], b'man')
+        self.assertEqual(got[M('c0901')], new)
+        self.assertNotIn(M('c1501'), got)
+        self.assertEqual({m['Manipulation']['Race']: m['Manipulation']['Entry'] for m in d['Manipulations'] if m['Manipulation']['Race'] in ('Roegadyn','Hrothgar')}, {'Roegadyn':8,'Hrothgar':0})
+        p = Pack(f, race='0901'); self.assertFalse(p.for_highlander(p.options['top'][0]))
+
+    def test_names_of_the_men(self):
+        """Each variant of TBSE under its own name, and never a body of another kind."""
+        from bodyweave import bodies, known_bodies as k
+        for n, r in {'[HS] The Body SE': 'TBSE', 'The Body SE-X IVCS2 V1_1_0': 'TBSE-X', '[HS] The Body SE-X ALT (For Midlanders)': 'TBSE-X ALT', '[HS] The Body SE-Q': 'TBSE-Q', '[HS] The Body SE - Bara Body Edit': 'Bara Body Edit', 'Chain - TBSEX': 'TBSE-X', 'TBSE-F': None, 'Rue+': None}.items(): self.assertEqual(k.family_of(n, k.MAN), r, n)
+        self.assertEqual(k.family_of('TBSE-F'), 'TBSE-F'); self.assertEqual(k.family_of('The hrBody 3 IVCS2', k.GIANT), 'HR3'); self.assertIsNone(k.family_of('The Body SE'))
+        e = lambda place, family, **m: dict(file=place + family, place=place, hash=place + family, family=family, title='-', naked=True, layout='b', target=True, **m); index = [e(p, 'Rue+') for p in bodies.PLACES] + [e(p, 'TBSE', race='0101') for p in bodies.PLACES] + [e('top', 'TBSE-Q', race='0101')]
+        with patch('bodyweave.bodies.catalogue_index', lambda: index):
+            c = bodies.Catalogue(); self.assertEqual((c.families(k.WOMAN), c.families(k.MAN), c.families(k.GIANT)), (['Rue+'], ['TBSE', 'TBSE-Q'], [])); self.assertEqual(c.usual('glv', 'TBSE-Q')['family'], 'TBSE'); self.assertFalse(bodies.outdated()); self.assertTrue(bodies.ready())
+            self.assertRaises(ValueError, c.choose, 'top', None, None, '', k.GIANT)
+        with patch('bodyweave.bodies.catalogue_index', lambda: index[:4]): self.assertTrue(bodies.outdated())
+
+    def test_skin_through_a_large_triangle(self):
+        """The height of the fabric along the normal of the skin: in front, behind, beside, and the outermost of two layers."""
+        import numpy as np
+        from bodyweave import geo
+        t = np.array([[[0, 0, 1.], [1, 0, 1.], [0, 1, 1.]], [[0, 0, 1.01], [1, 0, 1.01], [0, 1, 1.01]]]); P = np.array([[.2, .2, .995], [.2, .2, 1.04], [.2, .2, .9], [2, 2, 1.]]); n = np.tile([0, 0, 1.], (4, 1))
+        z, i, w = geo.pierced(P, n, t, .06); np.testing.assert_allclose(z[:2], [.015, -.03]); self.assertEqual(i.tolist(), [1, 1, -1, -1]); np.testing.assert_allclose(w[0], [.6, .2, .2])
+
+    def test_measures(self):
+        """The tools reach the shoulders and the hips of the people who wear the outfit, and the measures of the women come back."""
+        from bodyweave import own, tools
+        before = (list(own.AREAS), own.SHOULDER, own.VIEW); own.fit('0901'); self.assertGreater(tools.AREAS[0][1], 1.6); self.assertEqual(own.BONES, ('c0901', 'c0901')); own.fit('0201'); self.assertEqual((tools.AREAS, own.SHOULDER, own.VIEW), before); self.assertEqual(own.BONES, ('c0201', 'c0201'))
+
     def test_body_added_before_the_first_reading(self):
         """A body added from a file at the first launch: the bodies are still to be read, and none of their parts may be missing."""
         from bodyweave import bodies
         l = [dict(family='Bibo+', place=p, target=True) for p in bodies.PLACES]; game = dict(family='Vanilla', place='top', target=False)
         for index, r in (([], False), ([e | dict(added=True) for e in l], False), (l + [game], True), ([e | dict(added=True) for e in l] + [game], True), (l[:2] + [game], False)):
             with patch('bodyweave.bodies.catalogue_index', lambda: index): self.assertEqual(bodies.ready(), r)
-        with tempfile.TemporaryDirectory() as d, patch('bodyweave.bodies.DATA', Path(d) / 'app_data'), patch('bodyweave.bodies._Mod', lambda p: SimpleNamespace(name='Bibo+')), patch('bodyweave.bodies.read_body', lambda m: [1]), patch('bodyweave.bodies._write_body', lambda folder, index, *a: index.append(dict(l[0]))):
+        with tempfile.TemporaryDirectory() as d, patch('bodyweave.bodies.DATA', Path(d) / 'app_data'), patch('bodyweave.bodies._Mod', lambda p: SimpleNamespace(name='Bibo+')), patch('bodyweave.bodies.read_body', lambda m, race: [1]), patch('bodyweave.bodies._write_body', lambda folder, index, *a: index.append(dict(l[0]))):
             self.assertEqual(bodies.add_body('Bibo+.pmp'), 'Bibo+'); self.assertTrue(bodies.catalogue_index()[0]['added']); self.assertFalse(bodies.ready())
 
 

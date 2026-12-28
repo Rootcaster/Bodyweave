@@ -48,7 +48,7 @@ If you see a problem in game, open **My projects** and click **I saw a problem i
 
 **Mod options**, on the left: tick or untick the options the author built into the outfit. This only changes the preview; they all stay available in Penumbra.
 
-**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 26 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every size you chose.
+**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 27 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every size you chose, unless you tick “Only …” for the one you are looking at.
 
 ## How it works
 
@@ -65,7 +65,7 @@ Everything runs on your computer. None of your files leave it. Once a day, Bodyw
 
 - Female bodies only. Male bodies and Lalafell are not covered.
 - Earrings are not converted. Necklaces, bracelets and rings are.
-- The preview shows a resting pose. Problems that appear during movement can only be seen in game.
+- The preview can play some of the game’s animations, but long fabrics do not swing there. Check the result in game too.
 - Under a large chest, fabric may look a little tighter than in a version made by hand. Very layered outfits often need corrections.
 
 ## Install

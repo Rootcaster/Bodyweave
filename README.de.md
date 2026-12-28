@@ -48,7 +48,7 @@ Wenn du im Spiel einen Fehler siehst, öffne **Meine Projekte** und klicke auf *
 
 **Mod-Optionen**, links: Aktiviere oder deaktiviere die Optionen, die der Autor eingebaut hat. Das ändert nur die Vorschau; in Penumbra bleiben alle verfügbar.
 
-**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 26 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle gewählten Brustgrößen.
+**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 27 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle gewählten Brustgrößen, außer du setzt das Häkchen „Nur …“ für die angezeigte.
 
 ## So funktioniert es
 
@@ -65,7 +65,7 @@ Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am 
 
 - Nur weibliche Körper. Männliche Körper und Lalafell werden nicht unterstützt.
 - Ohrringe werden nicht umgewandelt. Halsketten, Armbänder und Ringe schon.
-- Die Vorschau zeigt eine Ruhepose. Fehler in Bewegung sieht man nur im Spiel.
+- Die Vorschau kann einige Animationen des Spiels abspielen, lange Stoffe schwingen dort aber nicht mit. Prüfe das Ergebnis auch im Spiel.
 - Unter einer großen Brust kann der Stoff etwas enger wirken als in einer von Hand gemachten Version. Outfits mit vielen Schichten brauchen oft Korrekturen.
 
 ## Installieren

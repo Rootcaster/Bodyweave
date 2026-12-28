@@ -48,7 +48,7 @@ Si tu vois un défaut en jeu, ouvre **Mes projets** et clique sur **J’ai vu un
 
 **Options du mod**, à gauche : coche ou décoche les options prévues par l’auteur. Cela ne change que l’aperçu ; elles restent toutes disponibles dans Penumbra.
 
-**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 26 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les poitrines choisies.
+**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 27 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les poitrines choisies, sauf si tu coches « … seulement » pour celle qui est affichée.
 
 ## Comment ça marche
 
@@ -65,7 +65,7 @@ Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois pa
 
 - Corps féminins uniquement. Les corps masculins et les Lalafells ne sont pas pris en charge.
 - Les boucles d’oreilles ne sont pas converties. Les colliers, bracelets et bagues le sont.
-- L’aperçu montre une pose au repos. Les défauts en mouvement ne se voient qu’en jeu.
+- L’aperçu peut jouer des animations du jeu, mais les tissus longs n’y balancent pas. Vérifie aussi le résultat en jeu.
 - Sous une forte poitrine, le tissu peut être un peu plus moulant que dans une version faite à la main. Les tenues à nombreuses couches demandent souvent des retouches.
 
 ## Installer

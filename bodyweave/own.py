@@ -12,6 +12,7 @@ VIEW = .80, 1.85, 1.       # 3D views: height of the centre, height of the pictu
 BRUSH = 3.       # Smooth Brush, first size in cm
 TIME = 10, 12       # seconds of a conversion, before any is known: always, and per size
 PALETTE = ('#1e1319', '#301f28', '#a94f58', '#d28fa0')       # window, fields, selection, outline of the boxes
+BONES = 'c0201', 'c0201'       # races whose skeletons carry the original and the new outfit, in the animations
 SAY = dict(       # sentences of the window that are not the same in every program
     setup='This program moves outfits from one female body to another, for every race but Lalafell. Before you start, it has to read the bodies installed on your computer. None of your files leave your computer.',
     mods_folder='<b>Your Penumbra mod folder</b> (every female body it contains is recognised by its shape)',

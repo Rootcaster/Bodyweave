@@ -1,5 +1,5 @@
 """Quick checks without any body, mod or game file: history, packs inside a .zip, "None" options, other races, changed mods, sizes to compare, textures. Usage: python check_project.py"""
-import json, struct, tempfile, unittest
+import json, re, struct, tempfile, unittest
 import numpy as np
 from types import SimpleNamespace
 from pathlib import Path
@@ -345,11 +345,13 @@ class Checks(unittest.TestCase):
             p.fabric = geo.Fabric(p.Y, T); p.N = geo.normals_of(p.Y, T, p.fabric.w); p.rigid = np.zeros(1 + i, bool); o.part_list.append(p)
         o.Y = np.concatenate([p.Y for p in o.part_list]); o.Ssrc = geo.Surface(np.stack([2 * x, y + 1, 0 * x], 1), T, None); o._order_layers(); self.assertGreater(len(o.co['i']), 0)
 
-    def test_patch_notes_are_those_of_this_version(self):
-        """A version is published with its own patch notes: those of the previous one would stop the build."""
-        from bodyweave.config import VERSION
-        d = Path(__file__).parent / 'packaging'; self.assertEqual((d / 'release_notes.md').read_text('utf-8').splitlines()[0], f'# Patch notes {VERSION}')
-        self.assertIn(f'version="{VERSION.replace("-", "~")}"', (d / 'io.github.rootcaster.Bodyweave.metainfo.xml').read_text('utf-8'))
+    def test_notes_of_this_version(self):
+        """Every version has its patch notes in the three languages, shown by GitHub on its page, and its place in the changelog and in the application sheet."""
+        from bodyweave import config, updates
+        d = Path(__file__).parent; s = (d / 'packaging' / 'release_notes.md').read_text(encoding='utf-8'); self.assertEqual(s.splitlines()[0], f'# Patch notes · {config.VERSION}'); self.assertIsNotNone(updates.version_key(config.VERSION))
+        for l in ('English', 'Français', 'Deutsch'): self.assertIn('\n- ', s.split(f'\n## {l}\n')[1].split('\n## ')[0], l)
+        self.assertIn(f'version="{config.VERSION.replace("-", "~")}"', (d / 'packaging' / 'io.github.rootcaster.Bodyweave.metainfo.xml').read_text(encoding='utf-8'))
+        c = (d / 'CHANGELOG.md').read_text(encoding='utf-8'); self.assertEqual(re.findall(r'(?m)^## \[(\d[^]]*)\]', c)[0], config.VERSION); self.assertIn(f'\n[{config.VERSION}]: ', c)
 
     def test_hole_on_the_chest(self):
         """A small round hole on the chest is filled; the neck, and a hole elsewhere, are left alone."""
@@ -367,6 +369,12 @@ class Checks(unittest.TestCase):
         f = self.d / 'M.json'; f.write_text(json.dumps(dict(source=str(source), exports=[str(source), *map(str, made), str(self.d / 'moved.pmp')]))); self.assertEqual(created_packs(json.loads(f.read_text())), made)       # never the original mod, nor a missing file
         forget_packs(f, made[:1]); self.assertEqual(created_packs(json.loads(f.read_text())), made[1:]); a = forget(f); f.write_text('{}'); b = forget(f)
         self.assertFalse(f.exists()); self.assertTrue(a.exists() and b.exists() and a != b and source.exists() and all(m.exists() for m in made))
+
+    def test_enabled_option_wins(self):
+        """As in Penumbra: the chosen variant, then an enabled option, then what the mod always puts, then the options left aside."""
+        from bodyweave import pictures
+        o = lambda **k: dict(Files=dict(k)); g = dict(Type='Single', DefaultSettings=1, Options=[o(a='off', b='off', c='off', d='off'), o(a='on', b='on')]); p = SimpleNamespace(options=dict(top=[dict(option=o(a='chosen'))]), problem=o(a='always', b='always', c='always'), groups=[g], part_names={n: n for n in ('off', 'on', 'chosen', 'always')})
+        self.assertEqual(pictures._files(p, 'top', 0), dict(a='chosen', b='on', c='always', d='off'))
 
     def test_textures(self):
         from bodyweave import pictures, textures

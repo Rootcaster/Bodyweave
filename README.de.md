@@ -4,10 +4,12 @@
 
 [English](README.md) · [Français](README.fr.md) · **Deutsch**
 
+[Website](https://rootcaster.github.io/Bodyweave/) · [Herunterladen](https://github.com/Rootcaster/Bodyweave/releases)
+
 Bodyweave überträgt Final-Fantasy-XIV-Outfits **von einem weiblichen Körper auf einen anderen**: Bibo+, Rue+, YAB+, Tre+, LavaBod+ und viele seltenere. Es funktioniert für alle Völker, die diese Körper verwenden, also für alle außer Lalafell. Es liest ein Penumbra-Paket (`.pmp`), passt das Outfit an den gewählten Körper an und erstellt ein neues Paket. Blender oder 3D-Kenntnisse sind nicht nötig.
 
 > [!WARNING]
-> **Dies ist eine Alpha-Version.** Rechne mit Fehlern und sieh dir das Ergebnis in Bewegung an, bevor du es verwendest.
+> **Noch in Entwicklung.** Rechne mit Fehlern und sieh dir das Ergebnis in Bewegung an, bevor du es verwendest.
 >
 > Wenn sich ein Outfit nicht oder nur schlecht umwandeln lässt, [schick mir den Link zum Mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml). Bitte den Link zur Mod-Seite, nicht die Datei.
 
@@ -48,7 +50,7 @@ Wenn du im Spiel einen Fehler siehst, öffne **Meine Projekte** und klicke auf *
 
 **Mod-Optionen**, links: Aktiviere oder deaktiviere die Optionen, die der Autor eingebaut hat. Das ändert nur die Vorschau; in Penumbra bleiben alle verfügbar.
 
-**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 27 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle gewählten Brustgrößen, außer du setzt das Häkchen „Nur …“ für die angezeigte.
+**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 28 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle gewählten Brustgrößen, außer du setzt das Häkchen „Nur …“ für die angezeigte.
 
 ## So funktioniert es
 

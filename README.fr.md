@@ -4,10 +4,12 @@
 
 [English](README.md) · **Français** · [Deutsch](README.de.md)
 
+[Site](https://rootcaster.github.io/Bodyweave/) · [Télécharger](https://github.com/Rootcaster/Bodyweave/releases)
+
 Bodyweave fait passer les tenues de Final Fantasy XIV **d’un corps féminin à un autre** : Bibo+, Rue+, YAB+, Tre+, LavaBod+ et beaucoup d’autres plus rares. Il fonctionne pour toutes les races qui utilisent ces corps, donc toutes sauf les Lalafells. Il lit un pack Penumbra (`.pmp`), ajuste la tenue au corps que tu choisis et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
 
 > [!WARNING]
-> **C’est une version alpha.** Attends-toi à des défauts, et regarde le résultat en mouvement avant de l’utiliser.
+> **Encore en développement.** Attends-toi à des défauts, et regarde le résultat en mouvement avant de l’utiliser.
 >
 > Si une tenue ne se convertit pas, ou mal, [envoie-moi le lien du mod](https://github.com/Rootcaster/Bodyweave/issues/new?template=mod.yml). Donne le lien de la page du mod, pas le fichier.
 
@@ -48,7 +50,7 @@ Si tu vois un défaut en jeu, ouvre **Mes projets** et clique sur **J’ai vu un
 
 **Options du mod**, à gauche : coche ou décoche les options prévues par l’auteur. Cela ne change que l’aperçu ; elles restent toutes disponibles dans Penumbra.
 
-**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 27 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les poitrines choisies, sauf si tu coches « … seulement » pour celle qui est affichée.
+**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 28 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les poitrines choisies, sauf si tu coches « … seulement » pour celle qui est affichée.
 
 ## Comment ça marche
 

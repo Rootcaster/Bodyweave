@@ -349,6 +349,16 @@ class Checks(unittest.TestCase):
         def ring(y): r = np.stack([np.cos(t), np.sin(t)], 1); P = np.concatenate([np.c_[r * a + [0, y], np.full(16, .1)] for a in (.01, .06)]); i = np.arange(16); j = (i + 1) % 16; return dict(P=P, T=np.concatenate([np.stack([i, i + 16, j + 16], 1), np.stack([i, j + 16, j], 1)]), W=np.ones((32, 1)), UV=P[:, :2], bone_names=['a'])
         p = ring(1.25); q = closed(p); self.assertEqual((len(q['P']), len(q['T'])), (33, len(p['T']) + 16)); F = q['P'][q['T']]; n = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0])[:, 2]; self.assertTrue((n > 0).all()); low = ring(.5); self.assertIs(closed(low), low)
 
+    def test_combined_boxes_that_bring_nothing(self):
+        """Boxes that work together keep their files in containers: their names have none, and the pack is written all the same."""
+        f = write_pack(self.d / 'g.pmp', 'M')
+        with ZipFile(f) as z: meta = json.loads(z.read('meta.json'))
+        meta['Groups'] += [dict(Name='Boxes', Type='Combining', Options=[dict(Name='A')], Containers=[dict(Files={}), dict(Files={'chara/x.tex': 'x.tex'})]), dict(Name='Nothing', Type='Combining', Options=[dict(Name='B')], Containers=[dict(Files={}), dict(Files={})])]
+        with ZipFile(f, 'w') as z: z.writestr('meta.json', json.dumps(meta)); z.writestr('small.mdl', b'small'); z.writestr('medium.mdl', b'medium'); z.writestr('x.tex', b't')
+        out = self.d / 'go.pmp'; Pack(f).write_data(out, dict(top=0), dict(top=dict(Medium=b'new')), '1')
+        with ZipFile(out) as z: g = {k['Name']: k for k in (json.loads(z.read(n)) for n in z.namelist() if n.startswith('group_'))}; self.assertEqual(z.read('x.tex'), b't')
+        self.assertNotIn('Nothing', g); self.assertEqual([c['Files'] for c in g['Boxes']['Containers']], [{}, {'chara/x.tex': 'x.tex'}]); self.assertEqual(g['Boxes']['Options'], [dict(Name='A')])
+
     def test_penumbra_folder_and_crossing_est_and_multi(self):
         """An installed Penumbra mod folder opens directly; crossing copies Est skeleton entries and promotes Multi garment textures."""
         mod_dir = self.d / 'LiveMod'; mod_dir.mkdir()

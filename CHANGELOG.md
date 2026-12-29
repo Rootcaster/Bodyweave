@@ -6,7 +6,7 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-28
+## [0.3.0] - 2026-12-29
 
 ### Added
 
@@ -17,6 +17,7 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - “Clothes for”, when a mod holds clothes for women, men, or Roegadyn and Hrothgar men; the same choice on the Bodies page.
 - History, on the left of the workshop: click a step to go back to it, or to restore it.
 - “Reuse values”: a tool can start from the values of its last correction on the same part.
+- The mouse pointer becomes a brush while a brush is used.
 
 ### Changed
 

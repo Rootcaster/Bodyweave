@@ -38,7 +38,7 @@ Un corps absent de la liste peut aussi fonctionner : installe-le dans Penumbra, 
 ## Convertir une tenue
 
 1. **Premier lancement.** Vérifie les deux dossiers trouvés par Bodyweave (mods Penumbra et jeu), puis clique sur **Lire les corps**.
-2. **Ouvrir un mod.** Choisis-le dans la bibliothèque, clique sur **Ouvrir un mod** ou dépose un fichier `.pmp` ou `.zip` dans la fenêtre. Clique ensuite sur **Préparer la conversion**.
+2. **Ouvrir un mod.** Choisis-le dans la bibliothèque, clique sur **Ouvrir un mod** ou dépose un fichier `.pmp`, `.ttmp2` ou `.zip` dans la fenêtre. Un mod installé dans Penumbra convient aussi : clique sur **Mods installés dans Penumbra** ou dépose son dossier. Il est seulement lu. Clique ensuite sur **Préparer la conversion**.
 3. **Choisir la version de départ**, si le mod en propose plusieurs. La version conseillée est déjà choisie.
 4. **Choisir le nouveau corps** et cocher une ou plusieurs tailles de poitrine et de jambes. Une robe ou un long manteau dépend des deux : Penumbra affiche alors un seul menu avec les combinaisons, et la conversion prend plus de temps. Les jambes suivent la variante de la poitrine (LaRue, Yiggle).
 5. **Convertir.** L’original est à gauche, le résultat à droite.

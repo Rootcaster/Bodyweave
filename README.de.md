@@ -38,7 +38,7 @@ Auch ein Körper, der nicht in der Liste steht, kann funktionieren: Installiere 
 ## Ein Outfit umwandeln
 
 1. **Erster Start.** Prüfe die beiden gefundenen Ordner (Penumbra-Mods und Spiel) und klicke auf **Körper einlesen**.
-2. **Mod öffnen.** Wähle ihn in der Bibliothek, klicke auf **Mod öffnen** oder ziehe eine `.pmp`- oder `.zip`-Datei ins Fenster. Klicke dann auf **Konvertierung vorbereiten**.
+2. **Mod öffnen.** Wähle ihn in der Bibliothek, klicke auf **Mod öffnen** oder ziehe eine `.pmp`-, `.ttmp2`- oder `.zip`-Datei ins Fenster. Ein in Penumbra installierter Mod geht auch: Klicke auf **In Penumbra installierte Mods** oder zieh seinen Ordner hinein. Er wird nur gelesen. Klicke dann auf **Konvertierung vorbereiten**.
 3. **Ausgangsversion wählen**, falls der Mod mehrere anbietet. Die empfohlene ist schon ausgewählt.
 4. **Neuen Körper wählen** und eine oder mehrere Größen für Brust und Beine ankreuzen. Ein Kleid oder ein langer Mantel hängt von beidem ab: Penumbra zeigt dann ein einziges Menü mit den Kombinationen, und die Umwandlung dauert länger. Die Beine folgen der Variante der Brust (LaRue, Yiggle).
 5. **Umwandeln.** Links ist das Original, rechts das Ergebnis.

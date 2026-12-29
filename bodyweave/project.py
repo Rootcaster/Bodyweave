@@ -24,7 +24,7 @@ class Project:
     def __init__(self, pack_path, choice=None, goal=None, say=lambda x: None, member=None):
         self.pack_path = str(Path(pack_path).absolute()); self.pack = Pack(pack_path, member, race=goal and (goal.get('source_race') or race_of(goal))); goal = goal or default_goal(self.pack.race); self.race = race_of(goal); self.goal = goal; self.shape_list = tuple(self.shape(c) for c in goal['top']); self.choice = dict(choice) if choice is not None else {p: self.pack.suggest(p) for p in self.pack.options}; self.say = say
         if not self.choice: raise ValueError(txt('Keep at least one part of the outfit.'))
-        self.T = Outfit(self.pack, self.choice, goal, say); self.base = {}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []; self.file_path = None; self.exam, self.looks = {}, {}; self.setting = [1., 1.]; self.part_names = {p.id: p.title for p in self.T.part_list}; self.exports = []; self.prints = {p: self.pack.fingerprint(p, i) for p, i in self.choice.items()}
+        self.T = Outfit(self.pack, self.choice, goal, say); self.base = {}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []; self.file_path = None; self.setting = [1., 1.]; self.part_names = {p.id: p.title for p in self.T.part_list}; self.exports = []; self.prints = {p: self.pack.fingerprint(p, i) for p, i in self.choice.items()}
 
     # ----- sizes. A shape is a chest with legs; each garment only gets the models it needs
     def chests(self): return tuple(self.goal['top'])
@@ -64,7 +64,7 @@ class Project:
                 base = {s: {p.id: z[f'{s} {p.id}'] for p in self.T.part_list} for s in self.shape_list}; J = {s: z[f'{s} J'] for s in self.shape_list}; seen = {p.id: z[f'seen {p.id}'] for p in self.T.part_list if f'seen {p.id}' in z}
             if any(base[s][p.id].shape != p.Y.shape for s in base for p in self.T.part_list) or any(len(j) != len(self.T.Y) for j in J.values()): raise ValueError
         except (OSError, ValueError, KeyError, TypeError, EOFError, BadZipFile, zlib.error): self.setting = before; return False
-        self.base = base; self.T.J.update(J); self.T.__dict__.setdefault('seen', {}).update(seen); self.edits = edits; self.pos = len(edits); self.auto = auto; self.cache = {}; self.exam, self.looks = {}, {}
+        self.base = base; self.T.J.update(J); self.T.__dict__.setdefault('seen', {}).update(seen); self.edits = edits; self.pos = len(edits); self.auto = auto; self.cache = {}
         for x in (f, g):
             try: x and os.utime(x)
             except OSError: pass
@@ -95,7 +95,7 @@ class Project:
         if self._load_result(auto_fix): return self
         start = list(self.setting) if auto_fix else None
         if len(self.legs()) > 1: self.say(txt('Comparing the sizes of legs')); self.T.compare_legs([self.shape(legs=l) for l in self.legs()]); self._list_shapes()
-        f0 = self.shape_list[0]; self.say(txt('Fitting to the {shape_name} body', shape_name=self.shown(f0))); self.base = {f0: self._reshape(f0, f0)}; self.edits = []; self.pos = 0; self.cache = {}; self.exam, self.looks = {}, {}; self.auto = []
+        f0 = self.shape_list[0]; self.say(txt('Fitting to the {shape_name} body', shape_name=self.shown(f0))); self.base = {f0: self._reshape(f0, f0)}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []
         for f in self.shape_list[1:]: self.say(txt('Fitting to the {shape_name} body', shape_name=self.shown(f))); self.T.field(f); self.T.target(f)
         progress(.3); self._other_shapes(); progress(.5)
         if auto_fix: self._choose_setting(); progress(.9)
@@ -135,8 +135,7 @@ class Project:
         return X
     def _forget(self):
         """Drop results that belong to edits that no longer exist."""
-        for c in (self.cache, self.exam, self.looks):
-            for k in [k for k in c if k[1] > self.pos]: del c[k]
+        for k in [k for k in self.cache if k[1] > self.pos]: del self.cache[k]
     def add_edit(self, *ops):
         self._forget(); self.edits = self.edits[:self.pos] + [dict(o) for o in ops]; self.pos = len(self.edits)
     def frozen(self):
@@ -146,25 +145,6 @@ class Project:
         if self.pos: self.pos -= 1; return True
     def redo(self):
         if self.pos < len(self.edits): self.pos += 1; return True
-    def check(self, shape_name=None):
-        f = shape_name or self.shape_list[0]; k = (f, self.pos)
-        if k not in self.exam:
-            self.exam[k] = checks.analyse(self.T, f, self.state(f))
-            for q in [q for q in self.exam if abs(q[1] - self.pos) > 12]: del self.exam[q]
-        return self.exam[k]
-    def look(self, shape_name=None, shown=None):
-        """Problems with what the options of the mod show now (toggles.shown), for the user. The corrections go by check: the pack keeps every piece."""
-        f = shape_name or self.shape_list[0]
-        if shown is None: return self.check(f)[0]
-        k = (f, self.pos, shown.key)
-        if k not in self.looks:
-            self.looks[k] = checks.analyse(self.T, f, self.state(f), shown=shown)[0]
-            for q in list(self.looks)[:-24]: del self.looks[q]
-        return self.looks[k]
-    def known(self, shape_name, shown=None):
-        """Problems of a shape if they were already computed for the current state and options, otherwise None."""
-        if shown is not None: return self.looks.get((shape_name, self.pos, shown.key))
-        r = self.exam.get((shape_name, self.pos)); return r and r[0]
 
     # ----- saving: the pack path and the list of edits are enough to redo everything
     def save_project(self, file_path=None):
@@ -352,9 +332,13 @@ def _stay_covered(s, X, place, i, m, P):
 
 def skin_view(s, shape_name, X, tuck=True):
     """Skin of the result, as in the created pack: points and triangles."""
-    T = s.T
-    if not T.keeps_skin: c = T.target(shape_name)[0]; return c['P'], c['T']
-    P = []; F = []; n = 0; whole = T.goal_pieces(shape_name)
+    T = s.T; P = []; F = []; n = 0; whole = T.goal_pieces(shape_name)
+    if not T.keeps_skin:
+        for pl in s.choice:
+            for m in _new_skin(s, pl, shape_name, X, {}, True) if T.skins.get(pl) is not None else (): P.append(m.P); F.append(m.tris + n); n += m.vc
+        for j, pl in enumerate(bodies.PLACES):
+            if pl not in s.choice and not _carried(T, j): P.append(whole[j]['P']); F.append(whole[j]['T'] + n); n += len(P[-1])
+        return (np.concatenate(P), np.concatenate(F)) if P else (np.zeros((0, 3)), np.zeros((0, 3), int))
     for j, pl in enumerate(bodies.PLACES + bodies.JEWELS):
         if pl in s.choice:
             for i, x in moved_skin(s, pl, shape_name, X, tuck).items(): P.append(x); F.append(T.raw_models[pl][0][i].tris + n); n += len(x)
@@ -367,7 +351,7 @@ def _carried(T, j):
     return kept[j]
 
 
-def _new_skin(s, place, shape_name, X, bb):
+def _new_skin(s, place, shape_name, X, bb, quick=False):
     """Skin of the new body, without what the author had removed under the fabric."""
     T = s.T; skin = T.skins[place]; Sp = geo.Surface(skin['P'], skin['T'], None, .03); fabric = _covered(s, X, place, shape_name); out = []
     for j, pl in enumerate(bodies.PLACES):
@@ -378,7 +362,7 @@ def _new_skin(s, place, shape_name, X, bb):
         for m in bodies.skin_meshes(b):
             m = m.copy(); P = goal['P'][a:a + m.vc]; a += m.vc; o = m.P
             if np.abs(P - o).max() > 1e-6: _turn(m, m.copy(), o, P, m.tris, geo.weld_vertices(o))
-            m.set(0, _tuck(s, X, place, m.P, m.tris)); c = _cache(s, shape_name, m, Sp, fabric); m.keep_tris(~c[m.tris].all(1))
+            m.set(0, _tuck(s, X, place, m.P, m.tris)); c = _cache(s, shape_name, m, Sp, fabric, quick); m.keep_tris(~c[m.tris].all(1))
             if len(m.tris): out.append(mdl.compact(m))
     return out
 
@@ -461,7 +445,7 @@ def _covered(s, X, place, shape_name):
     tris = np.concatenate(tris) if tris else (); return f(P), geo.Surface(np.concatenate([X[p.id] for p in P]), tris, None, .02) if len(tris) else None
 
 
-def _cache(s, shape_name, m, Sp, fabric):
+def _cache(s, shape_name, m, Sp, fabric, quick=False):
     """Skin vertices to remove: missing from the mod's skin and covered by fabric, or requested by the user."""
     P, N = m.P, m.N; t = geo.Fabric(P, m.tris); W = m.weights(); G = bodies.regions(W, m.bones); C = s.T.field(shape_name); r = np.zeros(len(P), bool)
     if not hasattr(C, 'inverse'): I = bodies.Field(dict(Y=C.X, X=C.Y, G=C.G, N=C.NX, NX=C.N)); C.inverse = I
@@ -475,4 +459,6 @@ def _cache(s, shape_name, m, Sp, fabric):
         if not len(T): return c
         k = 5; B = np.array([(a, b, k - a - b) for a in range(k + 1) for b in range(k + 1 - a)]) / k; p = np.einsum('sk,nkc->nsc', B, P[T]).reshape(-1, 3); n = geo.unit(np.einsum('sk,nkc->nsc', B, N[T]).reshape(-1, 3)); body = s.T.target(shape_name)[1]
         seen = geo.seen_from_outside(p, n, [(S.triangles, 0.), (body.triangles, .004)]).reshape(len(T), -1).any(1); c[T[seen].ravel()] = False; return c
-    r = (a > .014) & covers(fabric[0], .02) | hidden(fabric[1], .012); f = t.average(r.astype(float)); f = np.minimum(f, 1 - (t.neighbours((f < .99).astype(float)) > 0)); return f[t.w] > .99
+    r = (a > .014) & covers(fabric[0], .02)
+    if not quick: r |= hidden(fabric[1], .012)
+    f = t.average(r.astype(float)); f = np.minimum(f, 1 - (t.neighbours((f < .99).astype(float)) > 0)); return f[t.w] > .99

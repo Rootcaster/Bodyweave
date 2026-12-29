@@ -6,6 +6,24 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- Open TexTools packs (`.ttmp2` and `.ttmp`), alone or in a `.zip`.
+- Open a mod installed in Penumbra: “Mods installed in Penumbra”, “Open a mod folder…”, or drop its folder into the window. The mod is only read.
+
+### Changed
+
+- The skin of the preview appears faster after a correction, then becomes exact.
+
+### Fixed
+
+- Garments of the game whose path shares its index entry with another one (“type 27491”) are read correctly, without the peak of memory.
+- Mods with checkboxes: a converted garment is always installed with its textures, and the box that brought it is gone.
+- From one sex or build to another, the extra bones of a coat or a skirt are also asked for on the new body.
+- Changing the language saves the open project first, then opens it again.
+
 ## [0.3.1] - 2026-12-29
 
 ### Fixed
@@ -180,7 +198,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 - First version: outfits from one female body to another, for every race but Lalafell.
 
-[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.4.0
 [0.3.1]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.2.0

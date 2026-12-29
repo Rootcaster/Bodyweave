@@ -38,7 +38,7 @@ A body that is not in the list can work too: install it in Penumbra, then click 
 ## Convert an outfit
 
 1. **First start.** Check the two folders Bodyweave found (Penumbra mods and the game), then click **Read the bodies**.
-2. **Open a mod.** Pick it in the library, click **Open a mod**, or drop a `.pmp` or `.zip` file into the window. Then click **Set up conversion**.
+2. **Open a mod.** Pick it in the library, click **Open a mod**, or drop a `.pmp`, `.ttmp2` or `.zip` file into the window. A mod installed in Penumbra works too: click **Mods installed in Penumbra**, or drop its folder. It is only read. Then click **Set up conversion**.
 3. **Choose the version to start from**, if the mod offers several. The recommended one is already selected.
 4. **Choose the new body** and tick one or more sizes for the chest and for the legs. A dress or a long coat depends on both: Penumbra then shows a single menu with the pairs, and the conversion takes longer. The legs follow the variant of the chest (LaRue, Yiggle).
 5. **Convert.** The original is on the left, the result on the right.

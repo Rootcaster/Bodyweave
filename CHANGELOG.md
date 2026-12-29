@@ -6,6 +6,12 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-29
+
+### Fixed
+
+- Disabled the extra pass over coarse fabrics (`_over_skin`) added in 0.3.0, which tore sleeves, waistlines and boots on several outfits and slowed down conversion.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added
@@ -174,7 +180,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 - First version: outfits from one female body to another, for every race but Lalafell.
 
-[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.2.0
 [0.1.0-alpha.13]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.1.0-alpha.13

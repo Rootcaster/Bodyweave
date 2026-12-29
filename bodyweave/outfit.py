@@ -321,7 +321,7 @@ class Outfit:
                     best = min(area[1:])       # the softest fabric among those that hide the skin about as well
                     if best < area[0]: Z = candidates[max(i for i in range(1, len(area)) if area[i] <= best + min(.05 * (area[0] - best), 1e-4))]
             X[q] = Z
-        X = self._over_skin(X, shape_name, movable, nearby); X = self.settle_small_items(X, movable, scale); X = trims.lay(self, shape_name, X, parts=[i for i, p in enumerate(self.part_list) if movable[self.tr[p.id]].any()])
+        X = self.settle_small_items(X, movable, scale); X = trims.lay(self, shape_name, X, parts=[i for i, p in enumerate(self.part_list) if movable[self.tr[p.id]].any()])
         X = self.press(X, movable)
         result = {p.id: X[self.tr[p.id]].copy() for p in self.part_list}
         if self.destination != self.race:

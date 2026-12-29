@@ -15,10 +15,13 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - HR3, for Roegadyn and Hrothgar men.
 - A model of its own for Highlander men, for the garments whose author made one.
 - “Clothes for”, when a mod holds clothes for women, men, or Roegadyn and Hrothgar men; the same choice on the Bodies page.
+- History, on the left of the workshop: click a step to go back to it, or to restore it.
+- “Reuse values”: a tool can start from the values of its last correction on the same part.
 
 ### Changed
 
 - The installed bodies are read again once, to find those of the men.
+- Animations are prepared behind the window as soon as the outfit is open: they start at once, and go on while you correct. After a correction, the picture is brought to the exact shape of the pack within seconds.
 
 ## [0.2.0] - 2026-12-28
 

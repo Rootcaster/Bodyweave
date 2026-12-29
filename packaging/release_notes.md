@@ -9,6 +9,9 @@
 - **Highlander men** keep a top of their own when the author made one.
 - **A mod for several people?** Choose the source outfit and target body independently, including TBSE to HR3. Lalafell are excluded.
 - **Bodies page**: a menu shows only the bodies for women, for men, or for Roegadyn and Hrothgar.
+- **History**: on the left, click a step to go back to it, or to restore it.
+- **Reuse values**: a tool can start from the values of its last correction on the same part.
+- **Animations while you work**: they are prepared in the background and go on while you correct. While “Preparing the animation…” is shown, the picture is not yet the exact one of the pack.
 - **Good to know**: your installed bodies are read again once when you first open this version.
 
 ## Français
@@ -20,6 +23,9 @@
 - **Les Hyurgoths** gardent un haut à eux quand l’auteur en a fait un.
 - **Un mod pour plusieurs personnages ?** Choisis séparément la tenue de départ et le corps d’arrivée, y compris de TBSE vers HR3. Les Lalafells restent exclus.
 - **Page Corps** : un menu n’affiche que les corps féminins, masculins, ou de Roegadyns et de Hrothgars.
+- **Historique** : à gauche, clique sur une étape pour y revenir ou la rétablir.
+- **Reprendre les valeurs** : un outil peut repartir des valeurs de sa dernière retouche sur la même partie.
+- **Animations pendant la retouche** : elles se préparent en arrière-plan et continuent quand tu corriges. Tant que « Préparation de l’animation… » est affiché, l’aperçu n’est pas encore celui du pack.
 - **À savoir** : tes corps installés sont relus une fois à la première ouverture de cette version.
 
 ## Deutsch
@@ -31,6 +37,9 @@
 - **Männliche Hochländer** behalten ein eigenes Oberteil, wenn der Autor eines erstellt hat.
 - **Ein Mod für mehrere?** Wähle Ausgangskleidung und Zielkörper unabhängig voneinander, auch von TBSE zu HR3. Lalafell sind ausgeschlossen.
 - **Seite Körper**: Ein Menü zeigt nur die Körper für Frauen, für Männer oder für Roegadyn und Hrothgar.
+- **Verlauf**: Klicke links auf einen Schritt, um dorthin zurückzukehren oder ihn wiederherzustellen.
+- **Werte übernehmen**: Ein Werkzeug kann mit den Werten seiner letzten Korrektur am selben Teil beginnen.
+- **Animationen beim Bearbeiten**: Sie werden im Hintergrund vorbereitet und laufen weiter, während du korrigierst. Solange „Die Animation wird vorbereitet…“ angezeigt wird, entspricht die Vorschau noch nicht genau dem Pack.
 - **Gut zu wissen**: Deine installierten Körper werden beim ersten Öffnen dieser Version einmal neu gelesen.
 
 ## Download

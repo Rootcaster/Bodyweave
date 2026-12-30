@@ -6,6 +6,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-30
+
 ### Fixed
 
 - A mod with a group of combined boxes (“Combining” in Penumbra) is exported again: the export stopped with an error. Its boxes and their files are kept.
@@ -208,7 +210,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 - First version: outfits from one female body to another, for every race but Lalafell.
 
-[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.4.1
 [0.4.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.4.0
 [0.3.1]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.3.0

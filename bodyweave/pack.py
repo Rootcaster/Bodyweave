@@ -1,5 +1,5 @@
 """Read a Penumbra pack (.pmp v3 or v4, or a .zip containing one) and write the converted pack."""
-import copy, hashlib, io, json, os, re, shutil, tempfile
+import copy, hashlib, io, json, os, re, shutil, tempfile, uuid
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
@@ -14,6 +14,12 @@ KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c(0201|0101|
 # races that wear the common model of the women, of the men and of the big men, unless they have one of their own
 CHILDREN = {'0201': ('Female', {'0401': 'Highlander', '0601': 'Elezen', '0801': 'Miqote', '1001': 'Roegadyn', '1401': 'AuRa', '1601': 'Hrothgar', '1801': 'Viera'}), '0101': ('Male', {'0301': 'Highlander', '0501': 'Elezen', '0701': 'Miqote', '1301': 'AuRa', '1701': 'Viera'}), '0901': ('Male', {'1501': 'Hrothgar'})}
 MATERIAL = re.compile(rb'(mt_c\d{4}[ea]\d{4}_[\w-]+\.mtrl)\0', re.I); norm = lambda n: n.replace('\\', '/').lower()
+
+
+def own_id(option, name):
+    """An option copied once per size: each copy needs its own identifier, or Penumbra refuses the whole mod. Always the same one for the same size, so that a new export keeps the choices made in Penumbra."""
+    if option.get('Id'): option['Id'] = str(uuid.uuid5(uuid.NAMESPACE_OID, f"{option['Id']}/{name}"))
+    return option
 
 
 def carriers(g):
@@ -267,7 +273,7 @@ class Pack:
                         if h := high.get(id(b)):
                             q = n[:-4] + '_highlander.mdl'; fi[re.sub(r'c\d{4}(?=[ea]\d{4}_\w{3}\.mdl$)', 'c' + known_bodies.HIGH[target], o['entry_path'])] = q.replace('/', '\\')
                             if q not in z.namelist(): z.writestr(q, h)
-                        if group is not None: v = copy.deepcopy(on); v['Name'] = str(shape_name) if several else o['title']; v['Files'].update(fi); variants.append(v)
+                        if group is not None: v = own_id(copy.deepcopy(on), shape_name); v['Name'] = str(shape_name) if several else o['title']; v['Files'].update(fi); variants.append(v)
                         elif not several: base['Files'].update(fi)
                         else: single.append((chest_of(shape_name), legs_of(shape_name), fi))
                     if variants: switched.append(dict(group, Name=group.get('Name') or txt(NAMES[place]), Description=txt(SIZES[any(map(chest_of, var)), any(map(legs_of, var))][1]) if several else '', Options=[off] + variants, DefaultSettings=1))

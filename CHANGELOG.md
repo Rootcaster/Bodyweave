@@ -6,6 +6,12 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-31
+
+### Fixed
+
+- Penumbra refused some exported mods ("Multiple groups or options with the GUID … exist inside this mod") when a garment that can be switched off was exported in several sizes: each size now has its own identifier. Mods already exported this way have to be exported again.
+
 ## [0.4.2] - 2026-12-30
 
 ### Fixed
@@ -217,7 +223,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 - First version: outfits from one female body to another, for every race but Lalafell.
 
-[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/Rootcaster/Bodyweave/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.4.3
 [0.4.2]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.4.2
 [0.4.1]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.4.1
 [0.4.0]: https://github.com/Rootcaster/Bodyweave/releases/tag/v0.4.0
